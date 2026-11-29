@@ -1,0 +1,1298 @@
+{
+ "event": {
+  "title": "🎁 TECHMED GIVEAWAY MOCK | UTME 2027 | English • Chemistry • Physics",
+  "slug": "giveaway-2026-11-29",
+  "opens_at": "2026-11-29T08:00:00+01:00",
+  "closes_at": "2026-11-29T19:00:00+01:00",
+  "time_limit_sec": 1800,
+  "attempts_allowed": 1,
+  "require_phone": true,
+  "guests_allowed": true,
+  "show_answers_after": true,
+  "show_leaderboard": true,
+  "log_tab_switch": true,
+  "description": "🏆 Top 5 scorers win airtime: 1st ₦2,000 · 2nd ₦1,500 · 3rd ₦1,000 · 4th ₦1,000 · 5th ₦500.\n⏰ Open today, Sunday 29 Nov, 8:00 AM to 7:00 PM. Winners announced live at the TechMed UTME 2027 Orientation tonight at 7:30 PM: https://t.me/+NhCn1qlO9NIxMWVk (you must be there to claim).\n\n🎓 TechMed UTME 2027 classes start Monday 30 Nov. 20% off every plan until 7 Dec, Core from ₦5,600/month. WhatsApp \"DISCOUNT\" to 07044255045.\n🆓 Practise questions like these free every day on KAIRO.\n\n📣 Share this link with every UTME 2027 candidate you know!",
+  "instructions_html": "40 questions (14 English, 13 Chemistry, 13 Physics), 30 minutes, one attempt per WhatsApp number. Ranked by score, then fastest finish. Winners announced tonight at 7:30 PM: https://t.me/+NhCn1qlO9NIxMWVk",
+  "prize_config": [
+   {
+    "place": 1,
+    "amount": 2000,
+    "currency": "NGN",
+    "type": "airtime"
+   },
+   {
+    "place": 2,
+    "amount": 1500,
+    "currency": "NGN",
+    "type": "airtime"
+   },
+   {
+    "place": 3,
+    "amount": 1000,
+    "currency": "NGN",
+    "type": "airtime"
+   },
+   {
+    "place": 4,
+    "amount": 1000,
+    "currency": "NGN",
+    "type": "airtime"
+   },
+   {
+    "place": 5,
+    "amount": 500,
+    "currency": "NGN",
+    "type": "airtime"
+   }
+  ],
+  "result_messages": {
+   "pass": {
+    "min_pct": 70,
+    "html": "🔥 Omo, you're sharp! Scores like this belong in the top 5. Imagine this score with 12 weeks of TechMed behind you. Classes start Monday, and every plan is 20% off until 7 Dec: WhatsApp \"DISCOUNT\" to 07044255045.\n🔴 Be at the Orientation tonight, 7:30 PM, to claim your prize: https://t.me/+NhCn1qlO9NIxMWVk"
+   },
+   "neutral": {
+    "min_pct": 40,
+    "html": "💪 Not bad at all! You're closer than you think. The gap between this score and 300+ is just structure and practice, and that's exactly what TechMed classes give you. 20% off every plan until 7 Dec: WhatsApp \"DISCOUNT\" to 07044255045.\n🔴 Join the Orientation tonight, 7:30 PM: https://t.me/+NhCn1qlO9NIxMWVk"
+   },
+   "fail": {
+    "html": "Don't feel bad. This is exactly why you prepare now and not in March. TechMed classes start Monday and take you from the basics, step by step. 20% off every plan until 7 Dec: WhatsApp \"DISCOUNT\" to 07044255045.\n🔴 Come to the Orientation tonight, 7:30 PM, and see how it works: https://t.me/+NhCn1qlO9NIxMWVk"
+   }
+  },
+  "promo_lines": [
+   "🎓 Classes start Monday. 20% off till 7th Dec. WhatsApp \"DISCOUNT\" to 07044255045.",
+   "🆓 Practise questions like this free every day on KAIRO: kairo.techmedng.com",
+   "🔴 Winners announced TONIGHT at 7:30 PM: t.me/+NhCn1qlO9NIxMWVk",
+   "🗣️ TechMed Oral English Guide, ₦1,000: techmedng.com/oral-english",
+   "🧪 The Mole Concept Cure / Organic Chemistry Mastery: techmedng.com/resources",
+   "⚡ TechMed Physics Calculation Workbook: techmedng.com/resources",
+   "📘 Core from ₦5,600/month (20% off till 7th Dec)."
+  ],
+  "links": {
+   "orientation": "https://t.me/+NhCn1qlO9NIxMWVk"
+  },
+  "share_text": "🎁 Free TechMed Giveaway Mock today, airtime for the top 5."
+ },
+ "sections": [
+  {
+   "name": "Use of English",
+   "subject": "ENG",
+   "draw_count": 14,
+   "questions": [
+    {
+     "stem": "Choose the option nearest in meaning to the word in capitals: The TechMed tutor's explanation was so LUCID that everyone understood it.",
+     "options": [
+      "vague",
+      "clear",
+      "lengthy",
+      "boring"
+     ],
+     "correct": "B",
+     "explanation": "LUCID means clear and easy to understand.",
+     "promo": "🎓 TechMed UTME 2027 classes start Monday. 20% off till 7th Dec. WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "Choose the option opposite in meaning to the word in capitals: Ada was DILIGENT throughout her UTME preparation.",
+     "options": [
+      "hardworking",
+      "lazy",
+      "brilliant",
+      "careful"
+     ],
+     "correct": "B",
+     "explanation": "DILIGENT means hardworking, so the opposite is lazy.",
+     "promo": "🆓 Practise questions like this free every day on KAIRO: kairo.techmedng.com"
+    },
+    {
+     "stem": "Neither the students nor the tutor ____ absent from the TechMed class yesterday.",
+     "options": [
+      "were",
+      "was",
+      "are",
+      "have been"
+     ],
+     "correct": "B",
+     "explanation": "With neither...nor, the verb agrees with the nearer subject (\"the tutor\", singular), and \"yesterday\" needs the past tense: was.",
+     "promo": "🔴 Winners announced TONIGHT at 7:30 PM, TechMed Orientation on Telegram: t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "Each of the TechMed students ____ a copy of the Oral English Guide.",
+     "options": [
+      "have",
+      "has",
+      "are having",
+      "were having"
+     ],
+     "correct": "B",
+     "explanation": "\"Each\" is singular, so it takes the singular verb \"has\".",
+     "promo": "🗣️ Get the TechMed Oral English Guide, just ₦1,000: techmedng.com/oral-english"
+    },
+    {
+     "stem": "When Tunde saw his score on KAIRO, he was ON CLOUD NINE. This means he was:",
+     "options": [
+      "confused",
+      "extremely happy",
+      "disappointed",
+      "very tired"
+     ],
+     "correct": "B",
+     "explanation": "\"On cloud nine\" means extremely happy.",
+     "promo": "📘 TechMed Core from ₦5,600/month (20% off till 7th Dec). WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "Choose the word that has the same vowel sound as the one in BIRD.",
+     "options": [
+      "beard",
+      "heard",
+      "bard",
+      "bread"
+     ],
+     "correct": "B",
+     "explanation": "BIRD and HEARD both have the long vowel /ɜː/.",
+     "promo": "🗣️ Master every Oral English sound with the TechMed Oral English Guide, ₦1,000: techmedng.com/oral-english"
+    },
+    {
+     "stem": "Choose the word that is stressed on the FIRST syllable.",
+     "options": [
+      "photograph",
+      "photography",
+      "photographic",
+      "photographer"
+     ],
+     "correct": "A",
+     "explanation": "PHO-to-graph is stressed on the first syllable. The others: pho-TO-gra-phy, pho-to-GRA-phic, pho-TO-gra-pher.",
+     "promo": "🎓 TechMed UTME 2027 classes start Monday. 20% off till 7th Dec. WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "Which of these words contains the sound /θ/?",
+     "options": [
+      "think",
+      "this",
+      "tin",
+      "sink"
+     ],
+     "correct": "A",
+     "explanation": "\"th\" in THINK is the voiceless /θ/; \"th\" in THIS is the voiced /ð/.",
+     "promo": "🆓 More Oral English practice free on KAIRO: kairo.techmedng.com"
+    },
+    {
+     "stem": "If I ____ registered for TechMed classes earlier, I would have finished the syllabus by now.",
+     "options": [
+      "have",
+      "had",
+      "has",
+      "would have"
+     ],
+     "correct": "B",
+     "explanation": "Third conditional: If + had + past participle, would have + past participle.",
+     "promo": "⏳ Don't wait like this. Register now. 20% off till 7th Dec. WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "The students were advised to ____ the opportunity before the TechMed discount ends.",
+     "options": [
+      "seize",
+      "cease",
+      "sieze",
+      "seas"
+     ],
+     "correct": "A",
+     "explanation": "SEIZE means to grab or take hold of. \"Cease\" means to stop, and \"sieze\" is a misspelling.",
+     "promo": "🔥 Seize it: 20% off every TechMed plan until 7th Dec, 11:59 PM. WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "Choose the option nearest in meaning to the word in capitals: Emeka's success was the RESULT of consistent practice on KAIRO.",
+     "options": [
+      "cause",
+      "outcome",
+      "beginning",
+      "reason"
+     ],
+     "correct": "B",
+     "explanation": "RESULT means outcome.",
+     "promo": "🆓 Practise consistently and for free: kairo.techmedng.com"
+    },
+    {
+     "stem": "Choose the option opposite in meaning to the word in capitals: The TechMed orientation was an ENJOYABLE experience.",
+     "options": [
+      "pleasant",
+      "delightful",
+      "tedious",
+      "exciting"
+     ],
+     "correct": "C",
+     "explanation": "ENJOYABLE is the opposite of TEDIOUS, which means boring and tiresome.",
+     "promo": "🔴 Join the TechMed Orientation TONIGHT, 7:30 PM: t.me/+NhCn1qlO9NIxMWVk. Winners announced live!"
+    },
+    {
+     "stem": "The TechMed orientation will hold ____ Sunday ____ 7:30 PM.",
+     "options": [
+      "on, at",
+      "in, on",
+      "at, on",
+      "on, in"
+     ],
+     "correct": "A",
+     "explanation": "Use \"on\" for days and \"at\" for clock times.",
+     "promo": "🔴 Yes, it's tonight: TechMed Orientation, 7:30 PM. Join: t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "You will attend the orientation tonight, ____?",
+     "options": [
+      "will you",
+      "won't you",
+      "don't you",
+      "isn't it"
+     ],
+     "correct": "B",
+     "explanation": "A positive statement takes a negative tag: will → won't you.",
+     "promo": "🔴 You will, won't you? TechMed Orientation, tonight at 7:30 PM: t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "The TechMed tutor told the class that ROME WAS NOT BUILT IN A DAY. He means that:",
+     "options": [
+      "Rome is a very old city",
+      "great success takes time and steady effort",
+      "the class should travel to Rome",
+      "building houses is difficult"
+     ],
+     "correct": "B",
+     "explanation": "The proverb means great achievements take time and consistent effort.",
+     "promo": "🎓 Build your score steadily with TechMed. Classes start Monday. WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "Choose the correctly spelt word.",
+     "options": [
+      "accomodation",
+      "accommodation",
+      "acommodation",
+      "accommodasion"
+     ],
+     "correct": "B",
+     "explanation": "ACCOMMODATION has double c and double m.",
+     "promo": "📘 TechMed Core from ₦5,600/month (20% off till 7th Dec). WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "Choose the correctly spelt word.",
+     "options": [
+      "definately",
+      "definitely",
+      "definitly",
+      "defenitely"
+     ],
+     "correct": "B",
+     "explanation": "DEFINITELY comes from \"definite\" + -ly.",
+     "promo": "🆓 Definitely practise on KAIRO, free: kairo.techmedng.com"
+    },
+    {
+     "stem": "Choose the word that has the same vowel sound as the one in SEAT.",
+     "options": [
+      "sit",
+      "set",
+      "receive",
+      "sat"
+     ],
+     "correct": "C",
+     "explanation": "SEAT and reCEIVE both have the long vowel /iː/.",
+     "promo": "🗣️ TechMed Oral English Guide, ₦1,000: techmedng.com/oral-english"
+    },
+    {
+     "stem": "Which of these words rhymes with PEAR?",
+     "options": [
+      "fear",
+      "bare",
+      "peer",
+      "pure"
+     ],
+     "correct": "B",
+     "explanation": "PEAR and BARE both end in the diphthong /eə/.",
+     "promo": "🗣️ Rhymes, stress, vowels: all in the TechMed Oral English Guide, ₦1,000. techmedng.com/oral-english"
+    },
+    {
+     "stem": "Choose the option opposite in meaning to the word in capitals: The question looked COMPLICATED, but the TechMed method made it easy.",
+     "options": [
+      "simple",
+      "difficult",
+      "intricate",
+      "confusing"
+     ],
+     "correct": "A",
+     "explanation": "COMPLICATED is the opposite of SIMPLE.",
+     "promo": "🎓 Learn the TechMed method live. Classes start Monday. 20% off till 7th Dec."
+    },
+    {
+     "stem": "The number of students using KAIRO ____ increasing every day.",
+     "options": [
+      "are",
+      "is",
+      "were",
+      "have been"
+     ],
+     "correct": "B",
+     "explanation": "\"The number of\" takes a singular verb: is.",
+     "promo": "🆓 Join them. KAIRO is free: kairo.techmedng.com"
+    },
+    {
+     "stem": "A number of students ____ already joined the TechMed paid classes.",
+     "options": [
+      "has",
+      "have",
+      "is",
+      "was"
+     ],
+     "correct": "B",
+     "explanation": "\"A number of\" means \"many\", so it takes a plural verb: have.",
+     "promo": "🔥 Many have joined. You're next: WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "Don't put off your UTME preparation till THE ELEVENTH HOUR. The expression means:",
+     "options": [
+      "11 o'clock",
+      "the last possible moment",
+      "late at night",
+      "a long time"
+     ],
+     "correct": "B",
+     "explanation": "\"The eleventh hour\" means the last possible moment.",
+     "promo": "⏳ Don't wait till the eleventh hour. TechMed classes start Monday."
+    },
+    {
+     "stem": "Choose the option nearest in meaning to the word in capitals: The tutor was METICULOUS in marking the scripts.",
+     "options": [
+      "careless",
+      "very careful",
+      "fast",
+      "strict"
+     ],
+     "correct": "B",
+     "explanation": "METICULOUS means very careful and precise.",
+     "promo": "📘 Meticulous lessons, every week. TechMed Core from ₦5,600/month."
+    },
+    {
+     "stem": "Choose the correctly punctuated sentence.",
+     "options": [
+      "\"Its time for class,\" said the tutor.",
+      "\"It's time for class,\" said the tutor.",
+      "\"Its' time for class,\" said the tutor.",
+      "\"It's time for class\" said the tutor."
+     ],
+     "correct": "B",
+     "explanation": "\"It's\" is short for \"it is\", and a comma comes before the closing quotation mark.",
+     "promo": "🔴 It's almost time: TechMed Orientation, tonight 7:30 PM. Join: t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "By the time UTME comes, Kemi ____ over 5,000 questions on KAIRO.",
+     "options": [
+      "will solve",
+      "will have solved",
+      "has solved",
+      "would solve"
+     ],
+     "correct": "B",
+     "explanation": "The future perfect (will have + past participle) shows an action completed before a future time.",
+     "promo": "🆓 Start your 5,000 on KAIRO, free: kairo.techmedng.com"
+    },
+    {
+     "stem": "Between you and ____, the TechMed 20% discount is a great deal.",
+     "options": [
+      "I",
+      "me",
+      "myself",
+      "mine"
+     ],
+     "correct": "B",
+     "explanation": "After a preposition (between), use the object pronoun: me.",
+     "promo": "🤫 Between you and me: the 20% ends 7th Dec. WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "Which of these words contains a silent consonant?",
+     "options": [
+      "plan",
+      "knee",
+      "tree",
+      "stop"
+     ],
+     "correct": "B",
+     "explanation": "The \"k\" in KNEE is not pronounced.",
+     "promo": "🗣️ TechMed Oral English Guide, ₦1,000: techmedng.com/oral-english"
+    },
+    {
+     "stem": "Choose the word that is stressed on the SECOND syllable.",
+     "options": [
+      "teacher",
+      "student",
+      "examine",
+      "library"
+     ],
+     "correct": "C",
+     "explanation": "ex-A-mine is stressed on the second syllable. The others are stressed on the first.",
+     "promo": "🆓 Daily stress drills on KAIRO, free: kairo.techmedng.com"
+    },
+    {
+     "stem": "Choose the option nearest in meaning to the word in capitals: The KAIRO leaderboard gives students an INCENTIVE to practise daily.",
+     "options": [
+      "motivation",
+      "punishment",
+      "obstacle",
+      "warning"
+     ],
+     "correct": "A",
+     "explanation": "An INCENTIVE is a motivation or encouragement.",
+     "promo": "🏆 Climb the leaderboard on KAIRO: kairo.techmedng.com"
+    },
+    {
+     "stem": "Choose the option opposite in meaning to the word in capitals: Bola's answer was ACCURATE.",
+     "options": [
+      "correct",
+      "precise",
+      "wrong",
+      "exact"
+     ],
+     "correct": "C",
+     "explanation": "ACCURATE means correct, so the opposite is wrong.",
+     "promo": "🎓 Get more answers right with TechMed. Classes start Monday."
+    },
+    {
+     "stem": "She is one of the students who ____ always early to the TechMed class.",
+     "options": [
+      "is",
+      "are",
+      "was",
+      "has been"
+     ],
+     "correct": "B",
+     "explanation": "\"Who\" refers to \"students\" (plural), so it takes \"are\".",
+     "promo": "🔥 Be one of the students. WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "The TechMed tutor, together with his assistants, ____ ready for the class.",
+     "options": [
+      "are",
+      "is",
+      "were",
+      "have"
+     ],
+     "correct": "B",
+     "explanation": "\"Together with\" does not change the subject. \"The tutor\" is singular, so use \"is\".",
+     "promo": "🔴 Meet the tutors tonight at 7:30 PM: t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "Choose the word that has the same vowel sound as the one in CUT.",
+     "options": [
+      "put",
+      "blood",
+      "foot",
+      "boot"
+     ],
+     "correct": "B",
+     "explanation": "CUT and BLOOD both have the vowel /ʌ/.",
+     "promo": "🗣️ Tricky vowels made easy: TechMed Oral English Guide, ₦1,000. techmedng.com/oral-english"
+    }
+   ]
+  },
+  {
+   "name": "Chemistry",
+   "subject": "CHM",
+   "draw_count": 13,
+   "questions": [
+    {
+     "stem": "How many moles are contained in 22 g of carbon(IV) oxide, CO₂? [C = 12, O = 16]",
+     "options": [
+      "0.25 mol",
+      "0.50 mol",
+      "1.00 mol",
+      "2.00 mol"
+     ],
+     "correct": "B",
+     "explanation": "Molar mass of CO₂ = 12 + 32 = 44 g/mol. Moles = 22 ÷ 44 = 0.5 mol.",
+     "promo": "🧪 Mole concept giving you headaches? Get The Mole Concept Cure: techmedng.com/resources"
+    },
+    {
+     "stem": "An element with the electronic configuration 2, 8, 1 is:",
+     "options": [
+      "sodium",
+      "magnesium",
+      "potassium",
+      "neon"
+     ],
+     "correct": "A",
+     "explanation": "2 + 8 + 1 = 11 electrons, so atomic number 11: sodium.",
+     "promo": "🎓 TechMed UTME 2027 classes start Monday. 20% off till 7th Dec. WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "Which of the following is an alkali metal?",
+     "options": [
+      "calcium",
+      "potassium",
+      "aluminium",
+      "iron"
+     ],
+     "correct": "B",
+     "explanation": "Alkali metals are in Group 1: Li, Na, K, Rb, Cs, Fr.",
+     "promo": "🆓 Practise more Periodic Table questions free on KAIRO: kairo.techmedng.com"
+    },
+    {
+     "stem": "The pH of a neutral solution at 25°C is:",
+     "options": [
+      "0",
+      "1",
+      "7",
+      "14"
+     ],
+     "correct": "C",
+     "explanation": "A neutral solution such as pure water has pH 7 at 25°C.",
+     "promo": "🔴 Winners announced TONIGHT at 7:30 PM: t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "A TechMed student bubbles a gas through lime water and it turns milky. The gas is:",
+     "options": [
+      "oxygen",
+      "hydrogen",
+      "carbon(IV) oxide",
+      "nitrogen"
+     ],
+     "correct": "C",
+     "explanation": "CO₂ reacts with Ca(OH)₂ to form insoluble CaCO₃, which makes the lime water milky.",
+     "promo": "📘 TechMed Core from ₦5,600/month (20% off till 7th Dec). WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "The Avogadro constant is approximately:",
+     "options": [
+      "6.02 × 10²³",
+      "6.02 × 10²²",
+      "3.00 × 10⁸",
+      "1.60 × 10⁻¹⁹"
+     ],
+     "correct": "A",
+     "explanation": "One mole contains 6.02 × 10²³ particles.",
+     "promo": "🧪 Master moles for good: The Mole Concept Cure, techmedng.com/resources"
+    },
+    {
+     "stem": "The type of bond in sodium chloride, NaCl, is:",
+     "options": [
+      "covalent",
+      "ionic",
+      "metallic",
+      "dative"
+     ],
+     "correct": "B",
+     "explanation": "Sodium transfers an electron to chlorine, forming Na⁺ and Cl⁻ ions held by an ionic (electrovalent) bond.",
+     "promo": "🎓 TechMed classes start Monday. 20% off till 7th Dec."
+    },
+    {
+     "stem": "Which of these is the most electronegative element?",
+     "options": [
+      "oxygen",
+      "chlorine",
+      "fluorine",
+      "nitrogen"
+     ],
+     "correct": "C",
+     "explanation": "Fluorine is the most electronegative element (4.0 on the Pauling scale).",
+     "promo": "🆓 13,700+ UTME questions free on KAIRO: kairo.techmedng.com"
+    },
+    {
+     "stem": "The functional group of the alkanols is:",
+     "options": [
+      "–COOH",
+      "–OH",
+      "–CHO",
+      "–COO–"
+     ],
+     "correct": "B",
+     "explanation": "Alkanols (alcohols) contain the hydroxyl group, –OH.",
+     "promo": "🧪 Organic Chemistry made simple: Organic Chemistry Mastery at techmedng.com/resources"
+    },
+    {
+     "stem": "The volume occupied by one mole of any gas at s.t.p. is:",
+     "options": [
+      "11.2 dm³",
+      "22.4 dm³",
+      "24.0 dm³",
+      "44.8 dm³"
+     ],
+     "correct": "B",
+     "explanation": "The molar volume of a gas at s.t.p. is 22.4 dm³.",
+     "promo": "🔴 Meet your tutors TONIGHT, 7:30 PM: t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "What is the oxidation number of manganese in KMnO₄?",
+     "options": [
+      "+2",
+      "+4",
+      "+6",
+      "+7"
+     ],
+     "correct": "D",
+     "explanation": "K = +1 and O = −2 × 4 = −8. So +1 + Mn − 8 = 0, which gives Mn = +7.",
+     "promo": "📘 TechMed Core from ₦5,600/month (20% off till 7th Dec)."
+    },
+    {
+     "stem": "Isotopes of an element have the same:",
+     "options": [
+      "mass number",
+      "number of neutrons",
+      "atomic number",
+      "relative atomic mass"
+     ],
+     "correct": "C",
+     "explanation": "Isotopes have the same number of protons (atomic number) but different numbers of neutrons, so different mass numbers.",
+     "promo": "🎓 Learn it properly with TechMed. WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "The best method to separate the different dyes in ink is:",
+     "options": [
+      "filtration",
+      "distillation",
+      "chromatography",
+      "sublimation"
+     ],
+     "correct": "C",
+     "explanation": "Chromatography separates components that travel at different rates through a medium.",
+     "promo": "🆓 Practise separation techniques free on KAIRO: kairo.techmedng.com"
+    },
+    {
+     "stem": "The general formula of the alkenes is:",
+     "options": [
+      "CₙH₂ₙ₊₂",
+      "CₙH₂ₙ",
+      "CₙH₂ₙ₋₂",
+      "CₙH₂ₙ₊₁OH"
+     ],
+     "correct": "B",
+     "explanation": "Alkenes: CₙH₂ₙ. Alkanes: CₙH₂ₙ₊₂. Alkynes: CₙH₂ₙ₋₂.",
+     "promo": "🧪 Organic Chemistry Mastery: techmedng.com/resources"
+    },
+    {
+     "stem": "The hydrocarbon with the molecular formula C₂H₂ is:",
+     "options": [
+      "ethane",
+      "ethene",
+      "ethyne",
+      "ethanol"
+     ],
+     "correct": "C",
+     "explanation": "C₂H₂ fits CₙH₂ₙ₋₂, so it's an alkyne: ethyne (acetylene).",
+     "promo": "🔴 Winners announced TONIGHT at 7:30 PM. Join the TechMed Orientation: t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "The molar mass of H₂SO₄ is: [H = 1, S = 32, O = 16]",
+     "options": [
+      "49 g/mol",
+      "96 g/mol",
+      "98 g/mol",
+      "100 g/mol"
+     ],
+     "correct": "C",
+     "explanation": "2(1) + 32 + 4(16) = 2 + 32 + 64 = 98 g/mol.",
+     "promo": "🧪 The Mole Concept Cure: techmedng.com/resources"
+    },
+    {
+     "stem": "\"At constant temperature, the volume of a fixed mass of gas is inversely proportional to its pressure.\" This is:",
+     "options": [
+      "Charles' law",
+      "Boyle's law",
+      "Graham's law",
+      "Gay-Lussac's law"
+     ],
+     "correct": "B",
+     "explanation": "Boyle's law: P₁V₁ = P₂V₂ at constant temperature.",
+     "promo": "🎓 TechMed UTME 2027 classes start Monday. 20% off till 7th Dec."
+    },
+    {
+     "stem": "Which of the following is a chemical change?",
+     "options": [
+      "melting of ice",
+      "rusting of iron",
+      "dissolving salt in water",
+      "boiling of water"
+     ],
+     "correct": "B",
+     "explanation": "Rusting forms a new substance (hydrated iron(III) oxide) and is not easily reversed, so it's a chemical change.",
+     "promo": "🆓 Daily Chemistry practice, free: kairo.techmedng.com"
+    },
+    {
+     "stem": "A catalyst increases the rate of a reaction by:",
+     "options": [
+      "increasing the temperature",
+      "lowering the activation energy",
+      "increasing the concentration",
+      "shifting the equilibrium position"
+     ],
+     "correct": "B",
+     "explanation": "A catalyst provides an alternative pathway with lower activation energy. It doesn't shift the equilibrium.",
+     "promo": "📘 Let TechMed be your catalyst. Core from ₦5,600/month."
+    },
+    {
+     "stem": "Permanent hardness of water is caused by the presence of dissolved:",
+     "options": [
+      "calcium and magnesium sulphates",
+      "sodium chloride",
+      "calcium hydrogen carbonate only",
+      "potassium nitrate"
+     ],
+     "correct": "A",
+     "explanation": "Permanent hardness comes from Ca²⁺ and Mg²⁺ sulphates or chlorides, which boiling cannot remove.",
+     "promo": "🎓 TechMed classes start Monday. WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "In terms of electrons, oxidation is defined as:",
+     "options": [
+      "gain of electrons",
+      "loss of electrons",
+      "sharing of electrons",
+      "gain of protons"
+     ],
+     "correct": "B",
+     "explanation": "OIL RIG: Oxidation Is Loss, Reduction Is Gain (of electrons).",
+     "promo": "🔴 More memory tricks like this, live: TechMed Orientation TONIGHT, 7:30 PM. t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "Which noble gas is used to fill balloons and airships?",
+     "options": [
+      "neon",
+      "argon",
+      "helium",
+      "krypton"
+     ],
+     "correct": "C",
+     "explanation": "Helium is very light and unreactive, so it's safe to use in balloons.",
+     "promo": "🆓 Practise free on KAIRO: kairo.techmedng.com"
+    },
+    {
+     "stem": "4 g of NaOH is dissolved in water to make 500 cm³ of solution. What is its concentration? [Na = 23, O = 16, H = 1]",
+     "options": [
+      "0.1 mol/dm³",
+      "0.2 mol/dm³",
+      "0.4 mol/dm³",
+      "0.8 mol/dm³"
+     ],
+     "correct": "B",
+     "explanation": "Molar mass = 40 g/mol, so moles = 4/40 = 0.1 mol. Concentration = 0.1 ÷ 0.5 dm³ = 0.2 mol/dm³.",
+     "promo": "🧪 Every type of mole calculation, solved: The Mole Concept Cure at techmedng.com/resources"
+    },
+    {
+     "stem": "How many protons are in an atom of ²³₁₁Na?",
+     "options": [
+      "11",
+      "12",
+      "23",
+      "34"
+     ],
+     "correct": "A",
+     "explanation": "The atomic number (11) equals the number of protons. Neutrons = 23 − 11 = 12.",
+     "promo": "📘 TechMed Core from ₦5,600/month (20% off till 7th Dec)."
+    },
+    {
+     "stem": "The fermentation of glucose by yeast produces:",
+     "options": [
+      "ethanol and oxygen",
+      "ethanol and carbon(IV) oxide",
+      "ethanoic acid and water",
+      "methanol and carbon(IV) oxide"
+     ],
+     "correct": "B",
+     "explanation": "C₆H₁₂O₆ → 2C₂H₅OH + 2CO₂ (catalysed by the enzyme zymase in yeast).",
+     "promo": "🧪 Organic Chemistry Mastery: techmedng.com/resources"
+    },
+    {
+     "stem": "Diamond and graphite are:",
+     "options": [
+      "isotopes of carbon",
+      "allotropes of carbon",
+      "isomers of carbon",
+      "compounds of carbon"
+     ],
+     "correct": "B",
+     "explanation": "Allotropes are different physical forms of the same element in the same state.",
+     "promo": "🎓 TechMed UTME 2027 classes start Monday. 20% off till 7th Dec."
+    },
+    {
+     "stem": "For the reaction N₂(g) + 3H₂(g) ⇌ 2NH₃(g), increasing the pressure will:",
+     "options": [
+      "shift the equilibrium to the left",
+      "shift the equilibrium to the right",
+      "have no effect",
+      "stop the reaction"
+     ],
+     "correct": "B",
+     "explanation": "Le Chatelier: higher pressure favours the side with fewer gas moles. That's 2 on the right against 4 on the left.",
+     "promo": "🔴 Winners announced TONIGHT, 7:30 PM: t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "An acid turns blue litmus paper:",
+     "options": [
+      "red",
+      "green",
+      "colourless",
+      "yellow"
+     ],
+     "correct": "A",
+     "explanation": "Acids turn blue litmus red. Bases turn red litmus blue.",
+     "promo": "🆓 Free daily quizzes on KAIRO: kairo.techmedng.com"
+    },
+    {
+     "stem": "A compound contains 40.0% carbon, 6.7% hydrogen and 53.3% oxygen by mass. Its empirical formula is: [C = 12, H = 1, O = 16]",
+     "options": [
+      "CHO",
+      "CH₂O",
+      "C₂H₄O",
+      "CH₃O"
+     ],
+     "correct": "B",
+     "explanation": "C: 40/12 = 3.33. H: 6.7/1 = 6.7. O: 53.3/16 = 3.33. The ratio is 1 : 2 : 1, so the empirical formula is CH₂O.",
+     "promo": "🧪 The Mole Concept Cure: techmedng.com/resources"
+    },
+    {
+     "stem": "During the electrolysis of concentrated brine (NaCl solution), the gas liberated at the cathode is:",
+     "options": [
+      "chlorine",
+      "oxygen",
+      "hydrogen",
+      "sodium vapour"
+     ],
+     "correct": "C",
+     "explanation": "H⁺ is discharged in preference to Na⁺ at the cathode, giving hydrogen gas. Chlorine comes off at the anode.",
+     "promo": "📘 Electrolysis made clear in TechMed classes. Core from ₦5,600/month."
+    },
+    {
+     "stem": "Which of these substances is deliquescent?",
+     "options": [
+      "anhydrous calcium chloride",
+      "sodium carbonate decahydrate",
+      "copper(II) oxide",
+      "sand"
+     ],
+     "correct": "A",
+     "explanation": "A deliquescent substance absorbs so much moisture from the air that it dissolves in it, as anhydrous CaCl₂ does. Na₂CO₃·10H₂O is efflorescent.",
+     "promo": "🎓 TechMed classes start Monday. WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "How many moles of oxygen are needed for the complete combustion of 1 mole of methane? CH₄ + _O₂ → CO₂ + 2H₂O",
+     "options": [
+      "1",
+      "2",
+      "3",
+      "4"
+     ],
+     "correct": "B",
+     "explanation": "Balanced equation: CH₄ + 2O₂ → CO₂ + 2H₂O.",
+     "promo": "🔴 TechMed Orientation TONIGHT, 7:30 PM. More airtime giveaways! t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "Which of the following is a homogeneous mixture?",
+     "options": [
+      "sand and water",
+      "oil and water",
+      "air",
+      "chalk in water"
+     ],
+     "correct": "C",
+     "explanation": "Air is a uniform mixture of gases throughout, so it's homogeneous.",
+     "promo": "🆓 Keep practising after this quiz, free on KAIRO: kairo.techmedng.com"
+    }
+   ]
+  },
+  {
+   "name": "Physics",
+   "subject": "PHY",
+   "draw_count": 13,
+   "questions": [
+    {
+     "stem": "The S.I. unit of force is the:",
+     "options": [
+      "joule",
+      "newton",
+      "watt",
+      "pascal"
+     ],
+     "correct": "B",
+     "explanation": "Force is measured in newtons (N). 1 N = 1 kg m/s².",
+     "promo": "🎓 TechMed UTME 2027 classes start Monday. 20% off till 7th Dec. WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "A car starts from rest and reaches 20 m/s in 5 s. Its acceleration is:",
+     "options": [
+      "2 m/s²",
+      "4 m/s²",
+      "25 m/s²",
+      "100 m/s²"
+     ],
+     "correct": "B",
+     "explanation": "a = (v − u)/t = (20 − 0)/5 = 4 m/s².",
+     "promo": "⚡ Never guess the formula again: TechMed Physics Calculation Workbook at techmedng.com/resources"
+    },
+    {
+     "stem": "Which of the following is a scalar quantity?",
+     "options": [
+      "velocity",
+      "force",
+      "speed",
+      "displacement"
+     ],
+     "correct": "C",
+     "explanation": "Speed has magnitude only. Velocity, force and displacement also have direction, so they're vectors.",
+     "promo": "🆓 Practise more Physics free on KAIRO: kairo.techmedng.com"
+    },
+    {
+     "stem": "What is the weight of a 5 kg mass? [g = 10 m/s²]",
+     "options": [
+      "0.5 N",
+      "5 N",
+      "15 N",
+      "50 N"
+     ],
+     "correct": "D",
+     "explanation": "W = mg = 5 × 10 = 50 N.",
+     "promo": "🔴 Winners announced TONIGHT at 7:30 PM: t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "A TechMed student lifts a 2 kg bag through a height of 3 m. The work done is: [g = 10 m/s²]",
+     "options": [
+      "6 J",
+      "20 J",
+      "30 J",
+      "60 J"
+     ],
+     "correct": "D",
+     "explanation": "W = mgh = 2 × 10 × 3 = 60 J.",
+     "promo": "📘 TechMed Core from ₦5,600/month (20% off till 7th Dec)."
+    },
+    {
+     "stem": "A machine does 600 J of work in 30 s. Its power is:",
+     "options": [
+      "20 W",
+      "180 W",
+      "630 W",
+      "18,000 W"
+     ],
+     "correct": "A",
+     "explanation": "P = W/t = 600/30 = 20 W.",
+     "promo": "⚡ TechMed Physics Calculation Workbook, every JAMB calculation from 1978 to 2025 solved: techmedng.com/resources"
+    },
+    {
+     "stem": "Calculate the kinetic energy of a 2 kg body moving at 3 m/s.",
+     "options": [
+      "3 J",
+      "6 J",
+      "9 J",
+      "18 J"
+     ],
+     "correct": "C",
+     "explanation": "KE = ½mv² = ½ × 2 × 3² = 9 J.",
+     "promo": "🎓 TechMed classes start Monday. WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "A stone is dropped from rest. What is its velocity after 2 s? [g = 10 m/s²]",
+     "options": [
+      "5 m/s",
+      "10 m/s",
+      "20 m/s",
+      "40 m/s"
+     ],
+     "correct": "C",
+     "explanation": "v = u + gt = 0 + 10 × 2 = 20 m/s.",
+     "promo": "⚡ Something dropped and they ask for speed? The Formula Finder in the TechMed Physics Workbook tells you which formula to use. techmedng.com/resources"
+    },
+    {
+     "stem": "A stone dropped from rest falls for 2 s. How far does it fall? [g = 10 m/s²]",
+     "options": [
+      "10 m",
+      "20 m",
+      "40 m",
+      "5 m"
+     ],
+     "correct": "B",
+     "explanation": "h = ½gt² = ½ × 10 × 2² = 20 m.",
+     "promo": "🆓 Free daily Physics practice: kairo.techmedng.com"
+    },
+    {
+     "stem": "A p.d. of 12 V is applied across a 4 Ω resistor. The current through it is:",
+     "options": [
+      "0.33 A",
+      "3 A",
+      "8 A",
+      "48 A"
+     ],
+     "correct": "B",
+     "explanation": "Ohm's law: I = V/R = 12/4 = 3 A.",
+     "promo": "🔴 TechMed Orientation TONIGHT, 7:30 PM. More airtime giveaways! t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "Two resistors of 2 Ω and 3 Ω are connected in series. Their effective resistance is:",
+     "options": [
+      "1.2 Ω",
+      "5 Ω",
+      "6 Ω",
+      "0.83 Ω"
+     ],
+     "correct": "B",
+     "explanation": "In series: R = R₁ + R₂ = 2 + 3 = 5 Ω.",
+     "promo": "📘 TechMed Core from ₦5,600/month (20% off till 7th Dec)."
+    },
+    {
+     "stem": "Resistors of 6 Ω and 3 Ω are connected in parallel. Their effective resistance is:",
+     "options": [
+      "2 Ω",
+      "4.5 Ω",
+      "9 Ω",
+      "18 Ω"
+     ],
+     "correct": "A",
+     "explanation": "In parallel: R = (6 × 3)/(6 + 3) = 18/9 = 2 Ω.",
+     "promo": "⚡ TechMed Physics Calculation Workbook: techmedng.com/resources"
+    },
+    {
+     "stem": "A wave has a frequency of 50 Hz and a wavelength of 2 m. Its speed is:",
+     "options": [
+      "25 m/s",
+      "52 m/s",
+      "100 m/s",
+      "0.04 m/s"
+     ],
+     "correct": "C",
+     "explanation": "v = fλ = 50 × 2 = 100 m/s.",
+     "promo": "🎓 TechMed UTME 2027 classes start Monday. 20% off till 7th Dec."
+    },
+    {
+     "stem": "The S.I. unit of frequency is the:",
+     "options": [
+      "metre",
+      "second",
+      "hertz",
+      "decibel"
+     ],
+     "correct": "C",
+     "explanation": "Frequency is measured in hertz (Hz). 1 Hz = 1 cycle per second.",
+     "promo": "🆓 13,700+ UTME questions free on KAIRO: kairo.techmedng.com"
+    },
+    {
+     "stem": "Sound waves cannot travel through:",
+     "options": [
+      "water",
+      "steel",
+      "air",
+      "a vacuum"
+     ],
+     "correct": "D",
+     "explanation": "Sound is a mechanical wave, so it needs a material medium to travel through.",
+     "promo": "🔴 Winners announced TONIGHT at 7:30 PM. Join: t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "The image formed by a plane mirror is:",
+     "options": [
+      "real and inverted",
+      "virtual, upright and laterally inverted",
+      "real and magnified",
+      "virtual and diminished"
+     ],
+     "correct": "B",
+     "explanation": "A plane mirror forms a virtual, upright, same-size, laterally inverted image.",
+     "promo": "📘 TechMed Core from ₦5,600/month. WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "A force of 100 N acts on an area of 2 m². The pressure exerted is:",
+     "options": [
+      "50 Pa",
+      "98 Pa",
+      "102 Pa",
+      "200 Pa"
+     ],
+     "correct": "A",
+     "explanation": "P = F/A = 100/2 = 50 Pa.",
+     "promo": "⚡ TechMed Physics Calculation Workbook: techmedng.com/resources"
+    },
+    {
+     "stem": "A substance of mass 200 g has a volume of 50 cm³. Its density is:",
+     "options": [
+      "0.25 g/cm³",
+      "4 g/cm³",
+      "150 g/cm³",
+      "10,000 g/cm³"
+     ],
+     "correct": "B",
+     "explanation": "Density = mass/volume = 200/50 = 4 g/cm³.",
+     "promo": "🎓 TechMed classes start Monday. 20% off till 7th Dec."
+    },
+    {
+     "stem": "What is the momentum of a 4 kg body moving at 5 m/s?",
+     "options": [
+      "1.25 kg m/s",
+      "9 kg m/s",
+      "20 kg m/s",
+      "50 kg m/s"
+     ],
+     "correct": "C",
+     "explanation": "p = mv = 4 × 5 = 20 kg m/s.",
+     "promo": "🆓 Build momentum daily on KAIRO, free: kairo.techmedng.com"
+    },
+    {
+     "stem": "How much heat is needed to raise the temperature of 2 kg of water by 10°C? [specific heat capacity of water = 4200 J/kg°C]",
+     "options": [
+      "8,400 J",
+      "42,000 J",
+      "84,000 J",
+      "840,000 J"
+     ],
+     "correct": "C",
+     "explanation": "Q = mcΔθ = 2 × 4200 × 10 = 84,000 J.",
+     "promo": "🔴 TechMed Orientation TONIGHT, 7:30 PM: t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "Heat from the sun reaches the earth mainly by:",
+     "options": [
+      "conduction",
+      "convection",
+      "radiation",
+      "evaporation"
+     ],
+     "correct": "C",
+     "explanation": "Radiation needs no medium, so it can cross the vacuum of space.",
+     "promo": "📘 TechMed Core from ₦5,600/month (20% off till 7th Dec)."
+    },
+    {
+     "stem": "An object placed 30 cm from a converging lens forms a real image 15 cm from the lens. The focal length of the lens is:",
+     "options": [
+      "7.5 cm",
+      "10 cm",
+      "15 cm",
+      "45 cm"
+     ],
+     "correct": "B",
+     "explanation": "1/f = 1/u + 1/v = 1/30 + 1/15 = 3/30, so f = 10 cm.",
+     "promo": "⚡ Lens formula traps explained step by step: TechMed Physics Calculation Workbook, techmedng.com/resources"
+    },
+    {
+     "stem": "Which of the following is NOT an electromagnetic wave?",
+     "options": [
+      "X-rays",
+      "radio waves",
+      "sound waves",
+      "infrared rays"
+     ],
+     "correct": "C",
+     "explanation": "Sound is a mechanical, longitudinal wave, not part of the electromagnetic spectrum.",
+     "promo": "🎓 TechMed classes start Monday. WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "The S.I. unit of electric charge is the:",
+     "options": [
+      "ampere",
+      "volt",
+      "coulomb",
+      "ohm"
+     ],
+     "correct": "C",
+     "explanation": "Charge is measured in coulombs (C). Q = It.",
+     "promo": "🆓 Free daily quizzes on KAIRO: kairo.techmedng.com"
+    },
+    {
+     "stem": "A 100 W bulb is left on for 10 hours. The electrical energy used is:",
+     "options": [
+      "0.1 kWh",
+      "1 kWh",
+      "10 kWh",
+      "1000 kWh"
+     ],
+     "correct": "B",
+     "explanation": "E = Pt = 0.1 kW × 10 h = 1 kWh.",
+     "promo": "🔴 Winners announced TONIGHT at 7:30 PM: t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "A spring of force constant 200 N/m is stretched by 0.05 m. The force applied is:",
+     "options": [
+      "4 N",
+      "10 N",
+      "40 N",
+      "4000 N"
+     ],
+     "correct": "B",
+     "explanation": "Hooke's law: F = ke = 200 × 0.05 = 10 N.",
+     "promo": "⚡ TechMed Physics Calculation Workbook: techmedng.com/resources"
+    },
+    {
+     "stem": "The speed of light in a vacuum is approximately:",
+     "options": [
+      "3 × 10⁵ m/s",
+      "3 × 10⁸ m/s",
+      "3.4 × 10² m/s",
+      "6.02 × 10²³ m/s"
+     ],
+     "correct": "B",
+     "explanation": "c ≈ 3 × 10⁸ m/s. 340 m/s is the speed of sound in air.",
+     "promo": "📘 TechMed Core from ₦5,600/month (20% off till 7th Dec)."
+    },
+    {
+     "stem": "The period of a simple pendulum depends on its:",
+     "options": [
+      "mass of the bob",
+      "length",
+      "amplitude of swing",
+      "colour of the bob"
+     ],
+     "correct": "B",
+     "explanation": "T = 2π√(l/g). The period depends on length and g, not on the mass of the bob.",
+     "promo": "🎓 TechMed UTME 2027 classes start Monday. 20% off till 7th Dec."
+    },
+    {
+     "stem": "A machine has a work output of 300 J for a work input of 400 J. Its efficiency is:",
+     "options": [
+      "25%",
+      "75%",
+      "133%",
+      "70%"
+     ],
+     "correct": "B",
+     "explanation": "Efficiency = (output ÷ input) × 100% = 300/400 × 100% = 75%.",
+     "promo": "🆓 Practise free on KAIRO: kairo.techmedng.com"
+    },
+    {
+     "stem": "A force of 20 N acts at a perpendicular distance of 0.5 m from a pivot. The moment of the force is:",
+     "options": [
+      "10 Nm",
+      "20.5 Nm",
+      "40 Nm",
+      "0.025 Nm"
+     ],
+     "correct": "A",
+     "explanation": "Moment = F × d = 20 × 0.5 = 10 Nm.",
+     "promo": "🔴 TechMed Orientation TONIGHT, 7:30 PM: t.me/+NhCn1qlO9NIxMWVk"
+    },
+    {
+     "stem": "A radioactive sample of mass 80 g has a half-life of 2 days. How much remains after 6 days?",
+     "options": [
+      "40 g",
+      "20 g",
+      "10 g",
+      "5 g"
+     ],
+     "correct": "C",
+     "explanation": "6 days is 3 half-lives: 80 → 40 → 20 → 10 g.",
+     "promo": "⚡ TechMed Physics Calculation Workbook: techmedng.com/resources"
+    },
+    {
+     "stem": "\"A body wholly or partially immersed in a fluid experiences an upthrust equal to the weight of the fluid displaced.\" This is:",
+     "options": [
+      "Pascal's principle",
+      "Archimedes' principle",
+      "the law of flotation",
+      "Bernoulli's principle"
+     ],
+     "correct": "B",
+     "explanation": "That's the statement of Archimedes' principle.",
+     "promo": "📘 TechMed Core from ₦5,600/month. WhatsApp \"DISCOUNT\" to 07044255045."
+    },
+    {
+     "stem": "A ball is thrown vertically upwards at 20 m/s. What is the maximum height it reaches? [g = 10 m/s²]",
+     "options": [
+      "10 m",
+      "20 m",
+      "40 m",
+      "200 m"
+     ],
+     "correct": "B",
+     "explanation": "H = u²/2g = 20²/(2 × 10) = 400/20 = 20 m.",
+     "promo": "🔴 Winners announced TONIGHT at 7:30 PM on the TechMed Orientation call: t.me/+NhCn1qlO9NIxMWVk"
+    }
+   ]
+  }
+ ]
+}
