@@ -7,7 +7,8 @@ import { startPractice, type PracticeRequest } from '../../lib/session';
 import { subjectName } from '../../lib/subjects';
 import { friendlyError } from '../../lib/supabase';
 import { flushOutbox, onSyncChange } from '../../lib/sync';
-import type { Assessment, LocalAttempt, SubjectCode } from '../../lib/types';
+import { isEventPaper, type Assessment, type LocalAttempt, type SubjectCode } from '../../lib/types';
+import { EventResultPanel } from '../event/EventResult';
 import { useAuth } from '../../lib/auth';
 import { claimRank } from '../../lib/guest';
 import { GuestSignup } from '../onboarding/GuestSignup';
@@ -37,7 +38,7 @@ export default function Result() {
   const [asmt, setAsmt] = useState<Assessment | null>(null);
   const [rankKey, setRankKey] = useState(0);
   const { session } = useAuth();
-  const guest = !!session?.user?.is_anonymous;
+  const isGuest = !!session?.user?.is_anonymous;
   const [prog, setProg] = useState<Progress | null>(null);
 
   useEffect(() => {
@@ -78,11 +79,14 @@ export default function Result() {
   useEffect(() => { if (att?.assessment_id) db.papers.get(att.assessment_id).then((p) => setAsmt(p?.assessment ?? null)); }, [att?.assessment_id]);
   // A guest who has since created an account: their first attempt goes on the leaderboard (harmless if already there).
   useEffect(() => {
-    if (att?.sync === 'synced' && session && !guest && asmt?.ranked) claimRank(id).then(() => setRankKey((k) => k + 1)).catch(() => {});
-  }, [att?.sync, session, guest, asmt?.ranked, id]);
+    if (att?.sync === 'synced' && session && !isGuest && asmt?.ranked) claimRank(id).then(() => setRankKey((k) => k + 1)).catch(() => {});
+  }, [att?.sync, session, isGuest, asmt?.ranked, id]);
   // Once the server has the attempt: update streak and award badges (fresh, so a badge earned now shows here).
   useEffect(() => { if (att?.sync === 'synced' && session) loadProgress(true).then(setProg).catch(() => {}); }, [att?.sync, session]);
-  const insight = useAttemptAnalysis(id, att?.sync === 'synced' && !guest);
+  // Giveaway mocks: guests see their answers and explanations too (the promo lines live there); saving an account is optional.
+  const event = isEventPaper(asmt) || !!d?.event;
+  const guest = isGuest && !event;
+  const insight = useAttemptAnalysis(id, att?.sync === 'synced' && !isGuest);
 
   const go = async (key: string, req: PracticeRequest) => {
     setBusy(key);
@@ -137,7 +141,7 @@ export default function Result() {
             <h1 id="r-h">{headlineText}</h1>
             {quizLike && <p className="r-dim small">“{msg.quote}”</p>}
           </div>
-          {quizLike && sync === 'synced' && <button className="r-share" onClick={share} aria-label="Share my score on WhatsApp"><IcShare /></button>}
+          {quizLike && !event && sync === 'synced' && <button className="r-share" onClick={share} aria-label="Share my score on WhatsApp"><IcShare /></button>}
         </div>
         <dl className="r-stats">
           <div><dt>Correct</dt><dd className="num">{correct}/{total}</dd></div>
@@ -168,14 +172,20 @@ export default function Result() {
           {prog.xp && <span className="num">Level {prog.xp.level}</span>}
         </p>
       )}
+      {event && sync === 'synced' && <EventResultPanel attemptId={id} title={d.title} />}
+      {isGuest && event && sync === 'synced' && (
+        <GuestSignup id="guest-save" source="result" attemptId={id} returnTo={`/result/${id}`} onSaved={() => setRankKey((k) => k + 1)}
+          heading="Save your result to a free KAIRO account"
+          lead="Keep this score, practise questions like these free every day, and get the next giveaway first. 20 seconds." />
+      )}
       {guest && sync === 'synced' && (
         <GuestSignup id="guest-save" source="result" attemptId={id} returnTo={`/result/${id}`} onSaved={() => setRankKey((k) => k + 1)}
           heading="Your score is not saved yet"
           lead="Guests are not ranked and cannot see the correct answers. Create your free account (20 seconds) to get on the leaderboard, unlock every explanation and keep your streak." />
       )}
-      {sync === 'synced' && !guest && <RankRow key={rankKey} id={id} quizId={quizLike ? att?.assessment_id : undefined} />}
-      {sync === 'synced' && guest && quizLike && att?.assessment_id && <Link className="r-row" to={`/quiz/${att.assessment_id}`}><IcTrophy /><span className="grow">See the leaderboard</span><IcNext className="chev" /></Link>}
-      {sync === 'synced' && !guest && pct >= 50 && (
+      {sync === 'synced' && !isGuest && !event && <RankRow key={rankKey} id={id} quizId={quizLike ? att?.assessment_id : undefined} />}
+      {sync === 'synced' && guest && quizLike && !event && att?.assessment_id && <Link className="r-row" to={`/quiz/${att.assessment_id}`}><IcTrophy /><span className="grow">See the leaderboard</span><IcNext className="chev" /></Link>}
+      {sync === 'synced' && !isGuest && pct >= 50 && (
         <Link className="r-row" to="/referrals"><span aria-hidden="true">🛡️</span><span className="grow"><b>Proud of this score? Put a friend on</b><small>Every friend who starts learning moves you toward a Proudly KAIRO badge</small></span><IcNext className="chev" /></Link>
       )}
 
@@ -194,12 +204,12 @@ export default function Result() {
         <Link className="btn btn-accent btn-lg btn-block r-primary" to={`/review/${id}`}>
           <span>Review answers</span><small className="num">{wrong ? `${wrong} wrong` : 'All correct'}{total - answered ? ` · ${total - answered} blank` : ''} · with explanations</small>
         </Link>
-        {wrong > 0 && (
+        {wrong > 0 && !isGuest && (
           <button className="r-row" disabled={!!busy || sync !== 'synced'} onClick={() => go('retry', { mode: 'retry', attempt_id: id, feedback: 'instant' })}>
             <IcBolt /><span className="grow"><b>{busy === 'retry' ? 'Preparing…' : `Retry the ${wrong} you missed`}</b><small>{sync !== 'synced' ? 'Available once your result is synced' : 'Same questions, answers shown as you go'}</small></span><IcNext className="chev" />
           </button>
         )}
-        {weak && weakQ ? (
+        {isGuest ? null : weak && weakQ ? (
           <button className="r-row" disabled={!!busy} onClick={() => go('topic', { mode: 'topic', subject: weakQ.subject, topic_ids: [weak.tid], count: 10, feedback: 'instant' })}>
             <IcArrowRight /><span className="grow"><b>{busy === 'topic' ? 'Preparing…' : `Practise ${names.get(weak.tid) ?? 'your weakest topic'}`}</b><small className="num">Your weakest topic here ({weak.c}/{weak.n}) · 10 new questions</small></span><IcNext className="chev" />
           </button>
@@ -228,11 +238,11 @@ export default function Result() {
           )}
           {topics.length > 5 && <p className="muted small">and {topics.length - 5} more topics. See them all in the review.</p>}
           {lines.length > 0 && <ul className="r-lines">{lines.map((l) => <li key={l}>{l}</li>)}</ul>}
-          {!guest && <Link className="gold-link small" to="/progress">See your progress over time <IcArrowRight /></Link>}
+          {!isGuest && <Link className="gold-link small" to="/progress">See your progress over time <IcArrowRight /></Link>}
         </section>
       )}
 
-      {sync === 'synced' && !guest && att?.server?.status !== 'rejected' && <ResultVoice attemptId={id} />}
+      {sync === 'synced' && !isGuest && att?.server?.status !== 'rejected' && <ResultVoice attemptId={id} />}
 
       {att?.server?.status === 'rejected' && <p className="error">This attempt was not accepted by the server ({att.server.reject_reason}). It still counts as practice.</p>}
       {quizLike && <ClassesNudge band={msg.band} subject={oneSubject} />}

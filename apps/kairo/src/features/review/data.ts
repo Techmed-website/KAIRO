@@ -1,6 +1,6 @@
 import { db } from '../../lib/db';
 import { cbt } from '../../lib/supabase';
-import type { Answer, LocalAttempt, OptionKey, PaperQuestion } from '../../lib/types';
+import { isEventPaper, type Answer, type LocalAttempt, type OptionKey, type PaperQuestion } from '../../lib/types';
 
 export interface ReviewData {
   attempt: LocalAttempt | null; title: string; type: string;
@@ -8,6 +8,8 @@ export interface ReviewData {
   server?: { score: number; total: number; duration_sec: number | null; submitted_at: string | null };
   /** End-of-session papers carry no keys until the server has marked the attempt. */
   pending?: boolean;
+  /** A giveaway mock: guests may review it, and every explanation carries a promo line. */
+  event?: boolean;
 }
 
 type ReviewItem = Omit<PaperQuestion, 'version' | 'position'> & { question_id: string; selected: OptionKey | null; flagged: boolean };
@@ -26,15 +28,16 @@ export async function loadReview(id: string): Promise<ReviewData | null> {
   if (a) {
     const p = await db.papers.get(a.assessment_id);
     if (p) {
-      const local = { attempt: a, title: a.title, type: a.type, questions: p.questions, answers: a.answers };
-      if (p.questions.every((q) => q.correct_option)) return local;
+      const event = isEventPaper(p.assessment);
+      const local = { attempt: a, title: a.title, type: a.type, questions: p.questions, answers: a.answers, event };
+      if (p.questions.every((q) => q.correct_option) && (!event || p.questions.every((q) => q.promo !== undefined))) return local;
       // Keys come from the server once it has marked this attempt; keep them on the phone afterwards.
       if (a.sync !== 'synced') return { ...local, pending: true };
       try {
         const r = await fetchReview(id);
         const byId = new Map(r.items.map((it) => [it.question_id, it]));
         p.questions = p.questions.map((q) => ({ ...q, correct_option: byId.get(q.id)?.correct_option ?? q.correct_option,
-          explanation_html: byId.get(q.id)?.explanation_html ?? q.explanation_html }));
+          explanation_html: byId.get(q.id)?.explanation_html ?? q.explanation_html, promo: byId.get(q.id)?.promo ?? q.promo ?? null }));
         await db.papers.put(p);
         return { ...local, questions: p.questions };
       } catch { return { ...local, pending: true }; }
@@ -48,5 +51,6 @@ export async function loadReview(id: string): Promise<ReviewData | null> {
   }));
   const answers: Record<string, Answer> = Object.fromEntries(
     (r.items ?? []).map((it) => [it.question_id, { selected: it.selected, flagged: it.flagged, time_ms: 0 }]));
-  return { attempt: a ?? null, title: as?.title ?? 'Practice', type: as?.type ?? 'practice', questions, answers, server: r.attempt };
+  return { attempt: a ?? null, title: as?.title ?? 'Practice', type: as?.type ?? 'practice', questions, answers, server: r.attempt,
+           event: (r.items ?? []).some((it) => 'promo' in it) };
 }

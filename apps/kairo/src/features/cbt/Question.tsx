@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { parseExplanation } from '../../lib/explain';
+import { Linkified } from '../event/EventText';
 import { Rich } from '../../lib/render';
 import type { OptionKey, PaperQuestion } from '../../lib/types';
 import { Sheet } from '../../ui/components';
@@ -7,7 +8,7 @@ import { IcCheck, IcCheckCircle, IcChevronDown, IcFlag, IcX, IcZoom } from '../.
 import { ReportButton } from '../review/Report';
 
 type Q = Pick<PaperQuestion, 'id' | 'stem_html' | 'passage_html' | 'options' | 'media_url'> & {
-  correct_option?: OptionKey | null; explanation_html?: string | null; subject?: string;
+  correct_option?: OptionKey | null; explanation_html?: string | null; subject?: string; promo?: string | null;
 };
 const isChem = (q: Q) => q.subject === 'CHM';
 
@@ -101,6 +102,7 @@ export function Tutor({ q, selected }: { q: Q; selected: OptionKey | null }) {
         )}
         {!parsed && <p className="muted">Explanation coming soon. Report this question if you think the answer is wrong.</p>}
         {parsed?.tip && <div className="tip"><b>TECHMED TIP:</b> <Rich text={parsed.tip} as="span" chem={isChem(q)} /></div>}
+        {q.promo && <p className="tutor-promo"><Linkified text={q.promo} /></p>}
         <ReportButton questionId={q.id} />
       </div>
     </section>
