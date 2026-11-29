@@ -36,6 +36,10 @@ const ProfilePrivacy = lazy(() => import('../features/profile/Profile').then((m)
 const Achievements = lazy(() => import('../features/progress/Achievements'));
 const PaperBoard = lazy(() => import('../features/leaderboard/PaperBoard'));
 const OpenQuiz = lazy(() => import('../features/daily/OpenQuiz'));
+const EventPage = lazy(() => import('../features/event/EventPage'));
+const EventBoard = lazy(() => import('../features/event/EventBoard'));
+const EventAdminList = lazy(() => import('../features/event/admin/EventAdminList'));
+const EventAdmin = lazy(() => import('../features/event/admin/EventAdmin'));
 const QuizHub = lazy(() => import('../features/quizzes/QuizHub'));
 const QuizPage = lazy(() => import('../features/quizzes/QuizPage'));
 const Leaderboard = lazy(() => import('../features/leaderboard/Leaderboard'));
@@ -111,6 +115,8 @@ export function App() {
           <Route path="/install" element={<Private><Install /></Private>} />
           <Route path="/cbt/:id" element={<Private><Cbt /></Private>} />
           <Route path="/q/:id" element={<OpenQuiz />} />
+          <Route path="/event/:slug" element={<EventPage />} />
+          <Route path="/event/:slug/leaderboard" element={<EventBoard />} />
           <Route path="/r/:code" element={<RefLanding />} />
           <Route path="/unsubscribe" element={<Unsubscribe />} />
           <Route element={<Private><Shell /></Private>}>
@@ -139,6 +145,8 @@ export function App() {
             <Route path="/editor/quizzes/new" element={<QuizForm />} />
             <Route path="/editor/quizzes/:id" element={<QuizManage />} />
             <Route path="/editor/quizzes/:id/edit" element={<QuizForm />} />
+            <Route path="/editor/events" element={<EventAdminList />} />
+            <Route path="/editor/events/:id" element={<EventAdmin />} />
             {/* Founder Intelligence: KAIRO admin only (checked again by every cbt.fi_* call on the server). */}
             <Route path="/founder" element={<Founder />}>
               <Route index element={<FiOverview />} />

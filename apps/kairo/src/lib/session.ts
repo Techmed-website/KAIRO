@@ -30,11 +30,14 @@ export class PasscodeError extends Error {}
  * paper once the attempt exists, and if this student already has an unfinished attempt (another phone, cleared
  * storage) the server hands that one back, with the answers saved so far, and the clock is not reset.
  */
-export async function startAssessment(assessment_id: string, title?: string, passcode?: string): Promise<string> {
+export async function startAssessment(assessment_id: string, title?: string, passcode?: string,
+                                      entry?: { phone: string; name: string }): Promise<string> {
   const t0 = Date.now();
   const args: Record<string, unknown> = { p_attempt: crypto.randomUUID(), p_assessment: assessment_id, p_device: deviceId() };
   if (passcode) args.p_passcode = passcode;
-  const { data: st, error: e1 } = await cbt().rpc('start_attempt', args);
+  // Giveaway mocks start through event_start: name + WhatsApp number, one attempt per number (checked on the server).
+  if (entry) { args.p_phone = entry.phone; args.p_name = entry.name; }
+  const { data: st, error: e1 } = await cbt().rpc(entry ? 'event_start' : 'start_attempt', args);
   if (e1) {
     if (e1.code === '28P01') throw new PasscodeError(passcode ? 'That passcode is not right. Check it and try again.' : 'This is a private challenge. Enter the passcode to start.');
     throw e1;

@@ -13,11 +13,18 @@ import './review.css';
 
 type Filter = 'all' | 'wrong' | 'flagged' | 'blank';
 
-/** Answers and explanations are for students with an account: a guest is sent back to the result, where the sign-up form is. */
+/**
+ * Answers and explanations are for students with an account: a guest is sent back to the result, where the sign-up form
+ * is. Giveaway mocks are the exception: every entrant sees the answers and explanations (with TECHMED's promo lines).
+ */
 export default function Review() {
   const { session } = useAuth();
   const { id = '' } = useParams();
-  if (session?.user?.is_anonymous) return <Navigate to={`/result/${id}`} replace />;
+  const [guestEvent, setGuestEvent] = useState<boolean | null>(null);
+  const anon = !!session?.user?.is_anonymous;
+  useEffect(() => { if (anon) loadReview(id).then((d) => setGuestEvent(!!d?.event)).catch(() => setGuestEvent(false)); }, [anon, id]);
+  if (anon && guestEvent === null) return <Spinner label="Loading your review" />;
+  if (anon && !guestEvent) return <Navigate to={`/result/${id}`} replace />;
   return <ReviewInner />;
 }
 

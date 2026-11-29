@@ -2,11 +2,11 @@
  * "I scored 8/10 on Day 13 — beat me": a branded square image for WhatsApp (status or chats), drawn on a canvas on the
  * phone. Shared as a file where the browser allows it (Android Chrome does), otherwise downloaded with a WhatsApp link.
  */
-export interface ShareInfo { score: number; total: number; heading: string; sub: string | null; url: string }
+export interface ShareInfo { score: number; total: number; heading: string; sub: string | null; url: string; label?: string; text?: string }
 
 export async function shareScore(s: ShareInfo): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const blob = await drawCard(s);
-  const text = `I scored ${s.score}/${s.total} on the ${s.heading.replace(/:.*$/, '')} TECHMED Daily Builder Quiz. Can you beat me? 💪\n${s.url}`;
+  const text = s.text ?? `I scored ${s.score}/${s.total} on the ${s.heading.replace(/:.*$/, '')} TECHMED Daily Builder Quiz. Can you beat me? 💪\n${s.url}`;
   const file = new File([blob], 'techmed-score.png', { type: 'image/png' });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files: [file] })) {
@@ -32,7 +32,7 @@ async function drawCard(s: ShareInfo): Promise<Blob> {
 
   const font = (w: number, px: number) => `${w} ${px}px Montserrat, "Source Sans 3", system-ui, sans-serif`;
   g.textAlign = 'left';
-  g.fillStyle = '#C9A227'; g.font = font(800, 40); g.fillText('TECHMED · DAILY BUILDER QUIZ', 80, 130);
+  g.fillStyle = '#C9A227'; g.font = font(800, 40); g.fillText(s.label ?? 'TECHMED · DAILY BUILDER QUIZ', 80, 130);
   g.fillStyle = '#F8F9FA'; g.font = font(800, 64); wrap(g, s.heading, 80, 230, W - 160, 76);
   if (s.sub) { g.fillStyle = '#98B0C4'; g.font = font(600, 44); wrap(g, s.sub, 80, 330, W - 160, 54); }
 

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { logTabSwitch } from '../event/data';
 import { useNavigate, useParams } from 'react-router-dom';
 import { db } from '../../lib/db';
 import { clock } from '../../lib/score';
@@ -47,6 +48,14 @@ export default function CbtScreen() {
       attRef.current = a; setAtt(a); setPaper(p);
     })();
   }, [id, nav]);
+
+  // Giveaway mocks: leaving the page is allowed but logged on the server (once per departure).
+  useEffect(() => {
+    if (!paper?.assessment.require_phone || paper.assessment.event_config?.log_tab_switch === false) return;
+    const onHide = () => { if (document.visibilityState === 'hidden' && attRef.current?.status === 'in_progress') logTabSwitch(id); };
+    document.addEventListener('visibilitychange', onHide);
+    return () => document.removeEventListener('visibilitychange', onHide);
+  }, [paper, id]);
 
   const qs = paper?.questions ?? [];
   const q = att ? qs[att.current] : undefined;

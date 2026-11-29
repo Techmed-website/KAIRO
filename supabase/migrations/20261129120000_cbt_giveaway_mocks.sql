@@ -498,7 +498,7 @@ begin
     -- Same phone/browser, a different number: keep both, flag them for the winners check.
     update cbt.event_entries e2 set flagged = true, flag_reason = coalesce(e2.flag_reason, 'same device, different WhatsApp numbers')
     from cbt.attempts t2
-    where e2.assessment_id = a.id and t2.id = e2.attempt_id and nullif(p_device, '') is not null and t2.device_id = p_device
+    where e2.assessment_id = a.id and t2.id = e2.attempt_id and coalesce(p_device, '') not in ('', 'unknown') and t2.device_id = p_device
       and exists (select 1 from cbt.event_entries e3 join cbt.attempts t3 on t3.id = e3.attempt_id
                   where e3.assessment_id = a.id and t3.device_id = p_device and e3.phone <> e2.phone);
     update cbt.profiles set full_name = case when coalesce(btrim(full_name), '') = '' then left(v_name, 80) else full_name end,
