@@ -15,7 +15,7 @@ if [ -n "${SCHEMA_FILE:-}" ]; then
   exit 0
 fi
 # Every cbt migration from the schema onwards, in order (the final drop of temporary loaders included).
-for f in $(ls "$mig"/202611[1-2][0-9]*_cbt_*.sql 2>/dev/null | sort -u); do
+for f in $(ls "$mig"/202611[1-3][0-9]*_cbt_*.sql "$mig"/2026120[0-9]*_cbt_*.sql "$mig"/202612[1-3][0-9]*_cbt_*.sql 2>/dev/null | sort -u); do
   psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$f"
 done
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/01_engine_test.sql"
@@ -46,3 +46,4 @@ psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/24_notifications_test.sql"
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/25_attendance_recaps_test.sql"
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/26_student_voice_test.sql"
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/27_giveaway_mocks_test.sql"
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/28_recaps_all_roles_test.sql"

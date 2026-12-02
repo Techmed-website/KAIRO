@@ -43,27 +43,27 @@ You get ${esc(categoryLabel)} because you have a TECHMED/KAIRO account.<br>
 const btn = (href: string, label: string) =>
   `<a href="${href}" style="display:block;text-align:center;background:#C9A227;color:#012748;text-decoration:none;font-weight:800;font-size:16px;padding:15px 18px;border-radius:12px;margin:10px 0">${label}</a>`;
 
-// ── Giveaway mock is live (29 Nov 2026). Main: the giveaway. Secondary: tonight's Orientation and the 20% offer. ──
+// ── Giveaway mock is live (29 Nov 2026, official home: QuizBoot). Main: the giveaway. Secondary: tonight's Orientation and the 20% offer. ──
 const G = {
-  url: `${APP}/event/giveaway-2026-11-29?utm_source=email&utm_medium=email&utm_campaign=giveaway_2026_11_29`,
+  url: "https://quizboot.com/quiz/rQFet42f6v",
   orientation: "https://t.me/+NhCn1qlO9NIxMWVk", prizes: [2000, 1500, 1000, 1000, 500], closes: "7:00 PM today",
   offerEnd: "Monday 7 December, 11:59 PM",
 };
 function giveawayLive(p: Person): Mail {
   const fn = p.first_name ? esc(p.first_name) : "Future scholar";
   const cells = G.prizes.map((a, i) => `<td style="padding:4px;width:20%"><div style="background:${i < 3 ? "#FDF3D7" : "#F2F6F9"};border-radius:10px;padding:10px 2px;text-align:center"><div style="font-size:11px;font-weight:800;color:#6C87A0">${["1ST", "2ND", "3RD", "4TH", "5TH"][i]}</div><div style="font-size:15px;font-weight:800;color:#012748">${naira(a)}</div></div></td>`).join("");
-  const html = layout(`40 questions, 30 minutes, free on KAIRO. Top 5 win airtime. Closes ${G.closes}.`, `
+  const html = layout(`40 questions, 30 minutes, free. Top 5 win airtime. Closes ${G.closes}.`, `
 <p style="margin:0 0 6px;font-size:13px;font-weight:800;letter-spacing:.12em;color:#C9A227">🎁 TECHMED GIVEAWAY MOCK · LIVE NOW</p>
 <h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;color:#012748">${fn}, the Giveaway Mock is open. The top 5 win airtime.</h1>
-<p style="margin:0 0 12px;line-height:1.55"><b>40 questions</b> (English, Chemistry, Physics) · <b>30 minutes</b> · one attempt per WhatsApp number · free, no sign-up needed. Open until <b>${G.closes}</b>. Ranked by score, then fastest finish.</p>
+<p style="margin:0 0 12px;line-height:1.55"><b>40 questions</b> (English, Chemistry, Physics) · <b>30 minutes</b> · one attempt · free. Open until <b>${G.closes}</b>. Ranked by score, then fastest finish.</p>
 <table role="presentation" style="width:100%;border-collapse:collapse;margin:6px 0 4px"><tr>${cells}</tr></table>
 ${btn(G.url, "Take the Giveaway Mock now")}
 <div style="border-top:1px solid #e3e8ee;margin:18px 0 0;padding-top:14px">
 <p style="margin:0 0 12px;line-height:1.55">🔴 <b>Tonight, 7:30 PM: TECHMED UTME 2027 Orientation</b> on Telegram. Winners are announced live, so be there to claim your prize. <a href="${G.orientation}" style="color:#09476E;font-weight:700">Join the Orientation</a></p>
 <p style="margin:0;line-height:1.55">🎓 <b>20% off every UTME 2027 plan until ${G.offerEnd}.</b> Classes start Monday 30 November. Core from <s>₦7,000</s> ₦5,600/month. <a href="https://wa.me/${WA}?text=DISCOUNT" style="color:#09476E;font-weight:700">WhatsApp “DISCOUNT” to 07044255045</a></p>
 </div>
-<p style="margin:16px 0 0;line-height:1.55">Share the mock with every UTME 2027 candidate you know. Good luck!<br><b>Wisdom &amp; the TECHMED team</b></p>`, p, "updates");
-  const text = `${p.first_name ?? "Hi"}, the TECHMED Giveaway Mock is LIVE on KAIRO.
+<p style="margin:16px 0 0;line-height:1.55">Share the mock with every UTME 2027 candidate you know. Good luck! And practise free every day on <a href="${APP}" style="color:#09476E;font-weight:700">KAIRO</a>.<br><b>Wisdom &amp; the TECHMED team</b></p>`, p, "updates");
+  const text = `${p.first_name ?? "Hi"}, the TECHMED Giveaway Mock is LIVE.
 Top 5 win airtime: ${G.prizes.map(naira).join(" / ")}. 40 questions, 30 minutes, free, closes ${G.closes}.
 Take it: ${G.url}
 Tonight 7:30 PM: TECHMED Orientation, winners announced live: ${G.orientation}
