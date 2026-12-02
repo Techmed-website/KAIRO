@@ -25,8 +25,12 @@ const TIP = /^\s*TECHMED TIP:\s*(.*)$/i;
 const CONCEPT = /^\s*(?:Concept|Understanding the concept):\s*(.*)$/i;
 const STEPS = /^\s*(?:Steps|Step[- ]by[- ]step(?: explanation)?|Explanation):\s*(.*)$/i;
 
-export function parseExplanation(text: string | null | undefined): ParsedExplanation | null {
-  if (!text || !text.trim()) return null;
+/** Chat-app citation markers ("pith[span_51](start_span)[span_51](end_span).") that leaked into some loaded explanations. */
+export const stripChatMarkers = (t: string) => t.replace(/\s*\[span_\d+\]\((?:start|end)_span\)/g, '').replace(/[ \t]+([.,;:!?)])/g, '$1');
+
+export function parseExplanation(raw: string | null | undefined): ParsedExplanation | null {
+  if (!raw || !raw.trim()) return null;
+  const text = stripChatMarkers(raw); // also covers copies saved on the phone before the database was cleaned
   const out: ParsedExplanation = { main: '', whyNot: {} };
   type Sec = 'main' | 'concept' | 'steps' | 'why' | 'tip';
   let sec: Sec = 'main';

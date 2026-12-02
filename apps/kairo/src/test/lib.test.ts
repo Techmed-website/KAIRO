@@ -215,3 +215,12 @@ describe('predicted UTME score', () => {
     expect(p.subjects.map((s) => s.code)).toEqual(['ENG', 'MTH', 'BIO', 'PHY']); expect(p.guessedSubjects).toBe(true);
   });
 });
+
+import { stripChatMarkers } from '../lib/explain';
+describe('chat citation markers', () => {
+  it('are stripped from explanations, leaving tidy punctuation', () => {
+    expect(stripChatMarkers('around pith[span_51](start_span)[span_51](end_span).')).toBe('around pith.');
+    const p = parseExplanation('Concept: x[span_1](start_span)[span_1](end_span).\nWhy the other options are wrong:\nA: leaf veins[span_2](start_span)[span_2](end_span).')!;
+    expect(p.concept).toBe('x.'); expect(p.whyNot.A).toBe('leaf veins.');
+  });
+});
