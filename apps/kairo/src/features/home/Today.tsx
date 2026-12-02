@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { kvGet } from '../../lib/db';
-import { predictScore, type MockScore } from '../../lib/predict';
+import { predictScore, MIN_PRACTICE, type Prediction, type PredictionInputs } from '../../lib/predict';
 import { startPractice } from '../../lib/session';
 import { subjectName } from '../../lib/subjects';
 import { cbt, friendlyError } from '../../lib/supabase';
@@ -17,13 +17,13 @@ export function Today() {
   const nav = useNavigate();
   const [due, setDue] = useState<Due | null>(null);
   const [weak, setWeak] = useState<(Topic & { pct: number; attempted: number }) | null>(null);
-  const [pred, setPred] = useState<ReturnType<typeof predictScore>>(null);
+  const [pred, setPred] = useState<Prediction | null>(null);
   const [target, setTarget] = useState<number | undefined>();
   const [busy, setBusy] = useState('');
 
   useEffect(() => {
     cbt().rpc('review_due').then(({ data }) => data && setDue(data as Due));
-    cbt().rpc('my_mock_scores').then(({ data }) => setPred(predictScore((data ?? []) as MockScore[])));
+    cbt().rpc('my_prediction_inputs').then(({ data }) => setPred(predictScore(data as PredictionInputs | null)));
     kvGet<number>('target').then(setTarget);
     Promise.all([loadTopics(), myTopicStats()]).then(([topics, mine]) => {
       const data = mine.filter((s) => s.attempted >= 10);
@@ -56,13 +56,61 @@ export function Today() {
       </div>
     ),
     pred && (
-      <div key="pred" className="today-item">
-        <div className="grow"><b>Predicted UTME score: <span className="num">{pred.score}</span>/400</b>
-          <p className="muted small num">Likely {pred.low}–{pred.high}, from your last {pred.basis === 1 ? 'mock' : `${pred.basis} mocks`}.{target ? ` Target ${target}: ${pred.score >= target ? 'on track.' : `${target - pred.score} to go.`}` : ''}</p></div>
-      </div>
+      <PredictionItem key="pred" pred={pred} target={target} busy={busy}
+        onPractise={(code) => go('pred', { mode: 'mixed', subjects: [{ code, count: 20 }], feedback: 'instant' })} />
     ),
   ].filter(Boolean);
 
   if (!items.length) return null;
   return <section className="stack-sm" aria-labelledby="h-next"><h2 id="h-next">Up next</h2><div className="card today">{items}</div></section>;
+}
+
+const fmtDay = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const SOURCE: Record<string, string> = { both: 'mock + practice', mock: 'mock', practice: 'practice' };
+
+/** Predicted UTME score with what it is based on, what is missing, and the fastest way to raise it. */
+function PredictionItem({ pred, target, busy, onPractise }: { pred: Prediction; target?: number; busy: string; onPractise: (c: SubjectCode) => void }) {
+  const basis = [
+    pred.mocksUsed ? (pred.mocksUsed === 1 ? `your mock on ${fmtDay(pred.lastMockAt!)}` : `your last ${pred.mocksUsed} mocks`) : '',
+    pred.subjects.some((s) => s.source === 'practice' || s.source === 'both') ? 'your last 30 days of practice' : '',
+  ].filter(Boolean).join(' and ');
+  const skipped = pred.mocksSkipped > 0 && (
+    <p className="muted small">{pred.mocksSkipped === 1 ? '1 mock was' : `${pred.mocksSkipped} mocks were`} left out: less than 60% answered (timed out or stopped early).</p>
+  );
+  const fix = pred.score != null ? pred.weakest : pred.missing[0];
+  return (
+    <div className="today-item today-pred">
+      <div className="grow stack-sm">
+        {pred.score != null ? (
+          <>
+            <b>Predicted UTME score: <span className="num">{pred.score}</span>/400</b>
+            <p className="muted small num">Likely {pred.low}–{pred.high}, from {basis}.
+              {target ? ` Target ${target}: ${pred.score >= target ? 'on track.' : `${target - pred.score} to go.`}` : ''}</p>
+          </>
+        ) : (
+          <>
+            <b>Predicted UTME score: almost ready</b>
+            <p className="muted small">Answer {MIN_PRACTICE}+ questions in {pred.missing.map(subjectName).join(', ')}, or take a full mock, to see your score.</p>
+          </>
+        )}
+      </div>
+      {fix && <button className="btn btn-sm" disabled={!!busy} onClick={() => onPractise(fix)}>{busy === 'pred' ? '…' : `${pred.score != null ? 'Raise' : 'Practise'} ${subjectName(fix).replace('Use of ', '')}`}</button>}
+      {skipped && <div className="pred-full">{skipped}</div>}
+      <details className="pred-how pred-full">
+        <summary className="small gold-link">How this is worked out</summary>
+        <ul className="pred-subjects">
+          {pred.subjects.map((s) => (
+            <li key={s.code}>
+              <span>{subjectName(s.code)}</span>
+              <span className="num">{s.estimate != null ? <><b>{s.estimate}</b>/100 <span className="muted">· {SOURCE[s.source!]}</span></>
+                : <span className="muted">{s.practiceN ? `${s.practiceN}/${MIN_PRACTICE} questions` : 'no data yet'}</span>}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="muted small">Each subject is out of 100 and the four add up to your UTME score. Full mocks count most (only if at least 60% answered).
+          Practice from the last 30 days also counts, scaled down a little because exam conditions are harder. It updates after every mock and practice session.
+          {pred.guessedSubjects ? ' Set your four subjects in Profile for an exact prediction.' : ''}</p>
+      </details>
+    </div>
+  );
 }
