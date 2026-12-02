@@ -26,5 +26,7 @@
 .rc-hrow b { display: block; color: var(--heading); }
 .rc-hrow small { color: var(--text-muted); }
 .rc-hrow.on b { color: var(--gold-600, #8A6A12); }
-.rc-home { border: 2px solid var(--gold-500); }
+.rc-home { display: flex; align-items: center; gap: 12px; border: 2px solid var(--gold-500); }
+/* The chevrons carry no size of their own: pin them so they never stretch to fill the card (Home card and history rows). */
+.rc-home > svg, .rc-hrow > svg { width: 20px; height: 20px; flex: none; color: var(--text-faint); }
 .rc-home h3 { margin: 2px 0; }
