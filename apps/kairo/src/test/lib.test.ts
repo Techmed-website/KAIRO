@@ -162,13 +162,56 @@ describe('editor explanation check', () => {
   });
 });
 
-import { predictScore } from '../lib/predict';
+import { predictScore, type PredictionInputs } from '../lib/predict';
 describe('predicted UTME score', () => {
-  const m = (total: number) => ({ attempt_id: String(total), submitted_at: '', total, subjects: {} });
-  it('weights recent mocks more and is honest about uncertainty', () => {
-    expect(predictScore([])).toBeNull();
-    expect(predictScore([m(250)])).toEqual({ score: 250, low: 220, high: 280, basis: 1 });
-    expect(predictScore([m(280), m(250), m(220)])).toEqual({ score: 260, low: 230, high: 290, basis: 3 }); // (840+500+220)/6 = 260
-    expect(predictScore([m(390), m(395), m(400)])?.high).toBe(400);
+  const NOW = Date.parse('2026-12-02T12:00:00Z');
+  const daysAgo = (d: number) => new Date(NOW - d * 86_400_000).toISOString();
+  const mock = (share: number, s: Record<string, number>, d = 1) => ({ attempt_id: String(Math.random()), submitted_at: daysAgo(d), answered_share: share, subjects: s });
+  const four = { ENG: 60, CHM: 50, PHY: 40, BIO: 70 };
+  const base = (o: Partial<PredictionInputs>): PredictionInputs => ({ subjects: ['ENG', 'CHM', 'PHY', 'BIO'], mocks: [], practice: {}, ...o });
+
+  it('shows nothing before any work', () => {
+    expect(predictScore(null)).toBeNull();
+    expect(predictScore(base({}), NOW)).toBeNull();
+  });
+  it('a full mock gives the sum of its subjects', () => {
+    const p = predictScore(base({ mocks: [mock(1, four)] }), NOW)!;
+    expect(p.score).toBe(220);
+    expect(p.low).toBeLessThan(220); expect(p.high).toBeGreaterThan(220);
+    expect(p.mocksUsed).toBe(1); expect(p.weakest).toBe('PHY');
+  });
+  it('leaves out abandoned mocks instead of pinning the score near zero', () => {
+    const p = predictScore(base({ mocks: [mock(0.05, { ENG: 2, CHM: 0, PHY: 1, BIO: 0 }, 1), mock(0.95, four, 5)] }), NOW)!;
+    expect(p.score).toBe(220); expect(p.mocksSkipped).toBe(1); expect(p.mocksUsed).toBe(1);
+  });
+  it('only an abandoned mock and no practice: no score, and says what is missing', () => {
+    const p = predictScore(base({ mocks: [mock(0.02, { ENG: 1, CHM: 0, PHY: 0, BIO: 0 })] }), NOW)!;
+    expect(p.score).toBeNull(); expect(p.missing).toEqual(['ENG', 'CHM', 'PHY', 'BIO']); expect(p.mocksSkipped).toBe(1);
+  });
+  it('practice alone moves the score, scaled for exam conditions', () => {
+    const practice = { ENG: { n: 50, correct: 35 }, CHM: { n: 40, correct: 30 }, PHY: { n: 20, correct: 10 }, BIO: { n: 30, correct: 24 } };
+    const p = predictScore(base({ practice }), NOW)!;
+    expect(p.score).toBe(56 + 60 + 40 + 64); // 70%, 75%, 50%, 80% x 0.8
+    const better = predictScore(base({ practice: { ...practice, PHY: { n: 40, correct: 30 } } }), NOW)!;
+    expect(better.score!).toBeGreaterThan(p.score!);
+  });
+  it('needs 15 answered in a subject before practice counts', () => {
+    const p = predictScore(base({ practice: { ENG: { n: 50, correct: 35 }, CHM: { n: 40, correct: 30 }, PHY: { n: 14, correct: 14 }, BIO: { n: 30, correct: 24 } } }), NOW)!;
+    expect(p.score).toBeNull(); expect(p.missing).toEqual(['PHY']);
+  });
+  it('blends a recent mock with practice, 70 / 30', () => {
+    const p = predictScore(base({ mocks: [mock(1, four, 2)], practice: { PHY: { n: 100, correct: 75 } } }), NOW)!;
+    const phy = p.subjects.find((s) => s.code === 'PHY')!;
+    expect(phy.source).toBe('both'); expect(phy.estimate).toBe(Math.round(0.7 * 40 + 0.3 * 60));
+    const old = predictScore(base({ mocks: [mock(1, four, 40)], practice: { PHY: { n: 100, correct: 75 } } }), NOW)!;
+    expect(old.subjects.find((s) => s.code === 'PHY')!.estimate).toBe(50); // 50 / 50 once the mock is 3+ weeks old
+  });
+  it('weights the last three counted mocks 3 : 2 : 1', () => {
+    const m = (v: number, d: number) => mock(1, { ENG: v, CHM: v, PHY: v, BIO: v }, d);
+    expect(predictScore(base({ mocks: [m(70, 1), m(50, 8), m(40, 15), m(0, 22)] }), NOW)!.score).toBe(4 * Math.round((70 * 3 + 50 * 2 + 40) / 6));
+  });
+  it('without profile subjects, uses English plus the three most practised', () => {
+    const p = predictScore({ subjects: [], mocks: [], practice: { ENG: { n: 20, correct: 10 }, MTH: { n: 90, correct: 45 }, BIO: { n: 60, correct: 30 }, PHY: { n: 30, correct: 15 }, CHM: { n: 2, correct: 1 } } }, NOW)!;
+    expect(p.subjects.map((s) => s.code)).toEqual(['ENG', 'MTH', 'BIO', 'PHY']); expect(p.guessedSubjects).toBe(true);
   });
 });
