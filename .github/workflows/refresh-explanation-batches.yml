@@ -1,0 +1,35 @@
+name: Refresh priority explanation batches
+
+# Rewrites content/explanations/batches/priority/ (the chat batches students need most) from the database.
+# Run it: edit tools/explanations/refresh-request.json on the live branch (any change, e.g. bump "requested"),
+# or use the Run button once this file is on the default branch.
+on:
+  push:
+    branches: [ccr-03fba2de-mk3oq7]
+    paths: ['tools/explanations/refresh-request.json']
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: refresh-explanation-batches, cancel-in-progress: false }
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write priority batches
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.KAIRO_SUPABASE_KEY || secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          limit=$(python3 -c "import json; print(int(json.load(open('tools/explanations/refresh-request.json')).get('limit', 1500)))")
+          python3 -I tools/explanations/priority_batches.py --limit "$limit" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Commit
+        run: |
+          git config user.name "kairo-bot"; git config user.email "kairo-bot@users.noreply.github.com"
+          git add content/explanations/batches/priority
+          git diff --cached --quiet && { echo "No change"; exit 0; }
+          git commit -m "Priority explanation batches refreshed [skip ci]"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME"; then exit 0; fi
+            sleep $((i * 5))
+          done
+          exit 1

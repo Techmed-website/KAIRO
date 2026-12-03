@@ -7,6 +7,13 @@ TECHMED method the automated pipeline uses, so both write identical explanations
 answer keys disagree have `key_given: null` and a `key_note`.
 Subjects: ENG, MTH, PHY, CHM, BIO.
 
+## Do the priority batches first
+`batches/priority/` holds the questions students meet most that still lack a full explanation, most important first
+(`P01_*.jsonl`, `P02_*.jsonl`, ...; 50 per file, one subject per file). The year batches below are older and include many
+questions that are already explained. To refresh the priority files (explained questions drop out, new ones join), edit
+`tools/explanations/refresh-request.json` on the live branch; the "Refresh priority explanation batches" workflow rewrites them.
+The automatic Gemini runs work through the same order.
+
 ## How to run a batch
 1. New chat → paste the whole of `PROMPT.md` → the assistant replies READY.
 2. Upload one batch file, e.g. `batches/1978-2000/CHM_1990.jsonl`, and say: `Do n=1 to 25`.
