@@ -129,6 +129,12 @@ export default function Result() {
   return (
     <div className="page px result">
       <Top title={d.type === 'daily_quiz' ? shortTitle(d.title) : d.title} att={att} />
+      {d.title?.startsWith('Operation 100') && (
+        <Link to="/op100" className="card card-link op100-back">
+          <div className="grow"><b>{answered < total ? `Answer all ${total} questions for this day to count.` : 'Back to Operation 100'}</b>
+            <span className="small muted">{answered < total ? 'Open the set again from Operation 100 and finish it.' : 'See your weak topics, the week and the leaderboard.'}</span></div>
+        </Link>
+      )}
 
       {/* 1. How did I do? */}
       <section className={`r-hero band-${msg.band}`} aria-labelledby="r-h">

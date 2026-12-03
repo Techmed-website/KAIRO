@@ -1,0 +1,114 @@
+import { cbt, supabase } from '../../lib/supabase';
+
+export type Tier = 'diamond' | 'gold' | 'silver' | 'bronze';
+export const TIER_LABEL: Record<Tier, string> = { diamond: 'Diamond', gold: 'Gold', silver: 'Silver', bronze: 'Bronze' };
+export const tierFor = (n: number): Tier => (n >= 4 ? 'diamond' : n === 3 ? 'gold' : n === 2 ? 'silver' : 'bronze');
+
+export type Counter = {
+  day_no: number; days_total: number; days_to_utme: number; utme_date: string; start_date: string; end_date: string;
+  started: number; still_in: number; by_tier: Partial<Record<Tier, number>>;
+};
+export type Me = {
+  status: 'active' | 'removed' | 'withdrawn' | 'finished'; tier: Tier; subjects: string[];
+  price_type: 'member' | 'public' | 'ultimate' | 'admin'; joined_on: string; first_joined_on: string;
+  removed_on: string | null; removal_reason: string | null; reentries: number;
+};
+export type Prices = {
+  member: Record<string, number>; public: Record<string, number>;
+  reentry_per_subject: number; upgrade_per_subject: { member: number; public: number };
+};
+export type Info = {
+  counter: Counter; prices: Prices; mock_dates: string[]; rules_version: string;
+  me: Me | null; member: boolean; ultimate: boolean; rules_accepted: boolean;
+};
+export type Day = {
+  day: string; day_no: number; assessment_id: string | null; is_mock: boolean; opens_at: string; deadline: string;
+  catch_up_until: string; completed: boolean; on_time: boolean; score: number | null; total: number | null;
+  review_count: number; excuse: 'pending' | 'approved' | 'declined' | null; voided: boolean; in_progress_attempt: string | null;
+};
+export type Today = {
+  enrolled: boolean; counter: Counter; me?: Me; today?: Day | null; catch_up?: Day[];
+  week?: { day: string; day_no: number; completed: boolean; on_time: boolean; excuse: Day['excuse'] }[];
+  misses_this_week?: number; miss_limit?: number; excuses_left?: number; streak?: number;
+  days_done?: number; questions_answered?: number;
+};
+export type Report = {
+  day: Day; attempt_id: string; review_ids: string[];
+  subjects: { subject: string; name: string; correct: number; total: number }[];
+  topics: { topic_id: number; topic: string; subject: string; correct: number; total: number; pct: number;
+            resource: { title: string; url: string; read_url: string; owned: boolean } | null }[];
+};
+export type BoardRow = { rank: number; name: string; value: number; detail: string; me: boolean };
+
+async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await cbt().rpc(fn, args);
+  if (error) throw error;
+  return data as T;
+}
+
+export const loadInfo = () => rpc<Info>('op100_info');
+export const loadToday = () => rpc<Today>('op100_today');
+export const loadReport = (day: string) => rpc<Report>('op100_day_report', { p_day: day });
+export const loadBoard = (kind: 'today' | 'overall' | 'streak') =>
+  rpc<{ tier: Tier; kind: string; rows: BoardRow[] }>('op100_leaderboard', { p_kind: kind, p_limit: 20 });
+export const acceptRules = (ids: string[]) => rpc<{ accepted: boolean }>('op100_accept_rules', { p_rules: ids });
+export const joinFree = (subjects: string[]) => rpc<Me>('op100_join_free', { p_subjects: subjects });
+export const requestExcuse = (day: string, reason: string, note: string) =>
+  rpc<{ sent?: boolean; excuses_left?: number; withdrawn?: boolean }>('op100_request_excuse', { p_day: day, p_reason: reason, p_note: note || null });
+export const orderStatus = (reference: string) =>
+  rpc<{ status: 'pending' | 'enrolled' | 'failed'; kind: string; error: string | null }>('op100_order_status', { p_reference: reference });
+
+/** Starts Paystack checkout on the server (price worked out there). `free` = Ultimate student: join without paying. */
+export async function checkout(kind: 'join' | 'upgrade' | 'reentry', subjects: string[]):
+  Promise<{ free?: boolean; authorization_url?: string; amount?: number; message?: string }> {
+  const { data, error } = await supabase.functions.invoke('op100-pay', {
+    body: { kind, subjects, return_url: `${location.origin}/op100/return` },
+  });
+  if (error) {
+    // The function answers 4xx with a JSON message: show that sentence, not "non-2xx status".
+    const ctx = (error as { context?: Response }).context;
+    if (ctx && typeof ctx.json === 'function') {
+      const j = await ctx.json().catch(() => null) as { message?: string } | null;
+      if (j?.message) throw new Error(j.message);
+    }
+    throw error;
+  }
+  const d = data as { success: boolean; free?: boolean; authorization_url?: string; amount?: number; message?: string };
+  if (!d.success) throw new Error(d.message || 'Could not start payment.');
+  return d;
+}
+
+export async function verifyPayment(reference: string) {
+  await supabase.functions.invoke('pay-verify', { body: { reference } }).catch(() => null);
+}
+
+/** The rules, in the order students tick them. Ids must match cbt.op100_accept_rules. */
+export const RULES: { id: string; title: string; text: string }[] = [
+  { id: 'daily', title: '100 questions every day', text: 'Every day from Day 1 (Sat 5 Dec) to Day 100 (Sun 14 Mar), my set opens at 6:00 am. It counts only when I answer every question and submit by 11:59 pm.' },
+  { id: 'misses', title: 'Two misses a week, at most', text: 'A set not finished on its day is a miss, even if I catch up later. The 3rd miss in a week (Monday to Sunday) removes me automatically.' },
+  { id: 'catchup', title: 'Catch up by Sunday night', text: 'Missed sets stay open until Sunday 11:59 pm of that week. With missed days, Sunday can mean 200 to 300 questions.' },
+  { id: 'removal', title: 'Removal is automatic, without warning', text: 'If I break the rules, KAIRO removes me from the race. Nobody sends a warning first.' },
+  { id: 'speed', title: 'Honest attempts', text: 'Sets finished unusually fast are flagged for the founder to review. A pattern of rushed sets can be voided.' },
+  { id: 'excuses', title: 'Three excuses at most', text: 'For illness, school exams or a family emergency I can send an excuse on the day or the day after. The founder approves it. A 4th request withdraws me from the race.' },
+  { id: 'outages', title: 'If KAIRO goes down', text: 'If KAIRO itself is down, everyone is excused for that day. My own power or data problems use my 2 weekly misses.' },
+  { id: 'late', title: 'Joining late', text: 'If I join late I start on the current day. Joining after 6:00 pm starts my race the next day.' },
+  { id: 'removal_means', title: 'What removal means', text: 'My daily sets stop and I leave the leaderboard, the Operation 100 groups, finisher recognition and prizes. My past results stay.' },
+  { id: 'reentry', title: 'Re-entry and refunds', text: 'I can come back by paying ₦1,000 per subject, starting from the current day. There are no refunds.' },
+  { id: 'classes', title: 'TECHMED classes are separate', text: 'Leaving Operation 100 never affects my TECHMED class access.' },
+];
+
+export const REASONS: { id: string; label: string }[] = [
+  { id: 'illness', label: 'Illness' }, { id: 'school_exam', label: 'School exam' },
+  { id: 'family_emergency', label: 'Family emergency' }, { id: 'other', label: 'Other' },
+];
+
+export const REMOVAL_TEXT: Record<string, string> = {
+  missed_3_days_in_a_week: 'You missed 3 days in one week.',
+  unfinished_set_at_sunday_deadline: 'A missed set was still unfinished at the Sunday deadline.',
+  excused_set_not_finished: 'An excused set was not finished by its extended deadline.',
+  excuse_limit_reached: 'You asked for a 4th excuse.',
+};
+
+export const naira = (n: number) => `₦${n.toLocaleString('en-NG')}`;
+export const shortDate = (d: string) => new Date(`${d}T12:00:00+01:00`).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' });
+export const timeLagos = (iso: string) => new Date(iso).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ComponentType, type SVGProps } from 'react';
 import { HomeRefCard } from '../referrals/HomeRefCard';
 import { HomeRecapCard } from '../recap/HomeRecapCard';
+import { HomeOp100Card } from '../op100/HomeOp100Card';
 import { HomeReviews, HomeVoice } from '../voice/Voice';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
@@ -100,6 +101,7 @@ export default function Home() {
 
       <div className="home-grid">
         <div className="home-main">
+          <HomeOp100Card />
           {!navigator.onLine && (
             <Link to="/practice/offline" className="card card-link continue"><div className="grow"><p className="eyebrow">You are offline</p><h3>Practise with your downloaded packs</h3></div><IcNext /></Link>
           )}
