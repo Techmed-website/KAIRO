@@ -1,5 +1,5 @@
 /* Operation 100 */
-.op { gap: var(--s4); }
+.op > * + * { margin-top: var(--s4); }
 .op h1, .op h2 { color: var(--heading); }
 .op-hero { background: linear-gradient(160deg, var(--navy-900), var(--blue-700)); color: #fff; border-radius: var(--r-xl);
   padding: var(--s6) var(--s5); display: grid; gap: var(--s2); box-shadow: var(--e2); }
@@ -31,7 +31,7 @@
 .op-rule.on { border-color: var(--correct); background: var(--correct-bg); }
 .op-rule input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--green-700); }
 .op-rule > span { display: grid; gap: 2px; }
-.op-cta { position: sticky; bottom: calc(var(--bar-h) + var(--s2)); display: grid; gap: var(--s1); padding-top: var(--s2); background: linear-gradient(transparent, var(--bg) 30%); }
+.op-cta { display: grid; gap: var(--s2); }
 .op-me { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
 .op-badge { display: inline-flex; align-items: center; gap: var(--s1); padding: var(--s1) var(--s3); border-radius: var(--r-pill); font-weight: var(--fw-bold);
   background: var(--surface); border: 1.5px solid currentColor; }
@@ -66,9 +66,9 @@
 .op-topic.strong { justify-content: space-between; }
 .op-spot { white-space: pre-wrap; font: inherit; font-size: var(--fs-sm); background: var(--surface-2); padding: var(--s3); border-radius: var(--r-md); margin: 0; }
 /* Home card */
-.op-home { background: linear-gradient(160deg, var(--navy-900), var(--blue-700)); color: #fff; border: 0; }
+.op-home { display: flex; align-items: center; gap: var(--s3); background: linear-gradient(160deg, var(--navy-900), var(--blue-700)); color: #fff; border: 0; }
 .op-home h3 { color: #fff; margin: 2px 0; }
 .op-home .eyebrow { color: var(--gold-500); }
 .op-home p { color: var(--blue-200); margin: 0; }
-.op-home svg { color: var(--gold-500); }
+.op-home > svg { width: 24px; height: 24px; flex: none; color: var(--gold-500); }
 @media (max-width: 380px) { .op-tiers { grid-template-columns: repeat(2, 1fr); } .op-hero h1 { font-size: var(--fs-xl); } }

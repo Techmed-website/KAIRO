@@ -91,7 +91,7 @@ export const RULES: { id: string; title: string; text: string }[] = [
   { id: 'speed', title: 'Honest attempts', text: 'Sets finished unusually fast are flagged for the founder to review. A pattern of rushed sets can be voided.' },
   { id: 'excuses', title: 'Three excuses at most', text: 'For illness, school exams or a family emergency I can send an excuse on the day or the day after. The founder approves it. A 4th request withdraws me from the race.' },
   { id: 'outages', title: 'If KAIRO goes down', text: 'If KAIRO itself is down, everyone is excused for that day. My own power or data problems use my 2 weekly misses.' },
-  { id: 'late', title: 'Joining late', text: 'If I join late I start on the current day. Joining after 6:00 pm starts my race the next day.' },
+  { id: 'late', title: 'Joining late', text: 'If I join late I start on the current day. Joining after 10:00 pm starts my race the next day.' },
   { id: 'removal_means', title: 'What removal means', text: 'My daily sets stop and I leave the leaderboard, the Operation 100 groups, finisher recognition and prizes. My past results stay.' },
   { id: 'reentry', title: 'Re-entry and refunds', text: 'I can come back by paying ₦1,000 per subject, starting from the current day. There are no refunds.' },
   { id: 'classes', title: 'TECHMED classes are separate', text: 'Leaving Operation 100 never affects my TECHMED class access.' },

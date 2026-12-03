@@ -250,10 +250,10 @@ select pg_temp.check((select joined_on = date '2026-12-07' and reentries = 1 fro
   're-entry starts from the current day');
 
 -- Late joiner after 18:00 starts tomorrow.
-select pg_temp.clock('2026-12-07 19:30+01');
+select pg_temp.clock('2026-12-07 22:30+01');
 select cbt._op100_enrol('0a100000-0000-0000-0000-0000000000e1', array['ENG','PHY','CHM','BIO'], 'public', 5000, 'join');
 select pg_temp.check((select joined_on = date '2026-12-08' from cbt.op100_enrolments where user_id = '0a100000-0000-0000-0000-0000000000e1'),
-  'joining after 6 pm starts the race the next day');
+  'joining after 10 pm starts the race the next day');
 
 -- Upgrade: Bayo adds a subject and moves up a tier.
 set role service_role; set request.jwt.claim.role = 'service_role';
