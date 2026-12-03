@@ -48,6 +48,10 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
 
 export const loadInfo = () => rpc<Info>('op100_info');
 export const loadToday = () => rpc<Today>('op100_today');
+export type Home = { me: Me | null; counter: Counter; today?: { day_no: number; completed: boolean; score: number | null; total: number } | null;
+  catch_up?: number; streak?: number };
+/** Read-only summary for the Home card: never builds sets. */
+export const loadHome = () => rpc<Home>('op100_home');
 export const loadReport = (day: string) => rpc<Report>('op100_day_report', { p_day: day });
 export const loadBoard = (kind: 'today' | 'overall' | 'streak') =>
   rpc<{ tier: Tier; kind: string; rows: BoardRow[] }>('op100_leaderboard', { p_kind: kind, p_limit: 20 });
