@@ -60,9 +60,24 @@ export function Tabs<T extends string>({ value, onChange, items, label }:
   );
 }
 
-export const Spinner = ({ label = 'Loading' }: { label?: string }) => (
-  <div className="center"><div className="stack-sm" style={{ alignItems: 'center' }}><div className="spinner" /><span className="muted small">{label}</span></div></div>
-);
+/** A spinner that never traps anyone: after 10 seconds it offers a refresh (a phone on an old version can wait forever). */
+export function Spinner({ label = 'Loading' }: { label?: string }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 10_000); return () => clearTimeout(t); }, []);
+  return (
+    <div className="center">
+      <div className="stack-sm" style={{ alignItems: 'center' }}>
+        <div className="spinner" /><span className="muted small">{label}</span>
+        {slow && (
+          <>
+            <span className="muted small" style={{ textAlign: 'center' }}>Taking longer than usual.</span>
+            <button type="button" className="btn" onClick={() => location.reload()}>Refresh the page</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
 
 /** KAIRO logo drawn with a CSS mask, so it takes the text colour and suits light, dark and navy backgrounds. */
 export function Logo({ kind = 'wordmark', height = 28, label = 'KAIRO' }: { kind?: 'wordmark' | 'k'; height?: number; label?: string }) {
