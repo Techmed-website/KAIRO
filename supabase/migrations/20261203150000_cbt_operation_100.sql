@@ -51,7 +51,7 @@ alter table cbt.op100_config enable row level security;
 -- ───────────────────────── Tables ─────────────────────────
 create table if not exists cbt.op100_rule_acceptances (
   id          bigint generated always as identity primary key,
-  user_id     uuid not null references cbt.profiles(id) on delete cascade,
+  user_id     uuid not null references cbt.profiles(id),
   version     text not null,
   rules       jsonb not null,                 -- the rule ids the student ticked
   accepted_at timestamptz not null default now()
@@ -59,7 +59,7 @@ create table if not exists cbt.op100_rule_acceptances (
 create index if not exists op100_rule_acceptances_user on cbt.op100_rule_acceptances (user_id, accepted_at desc);
 
 create table if not exists cbt.op100_enrolments (
-  user_id        uuid primary key references cbt.profiles(id) on delete cascade,
+  user_id        uuid primary key references cbt.profiles(id),
   subjects       smallint[] not null check (cardinality(subjects) between 1 and 4),
   price_type     text not null check (price_type in ('member','public','ultimate','admin')),
   amount_paid    int not null default 0,
@@ -77,7 +77,7 @@ create table if not exists cbt.op100_enrolments (
 create index if not exists op100_enrolments_status on cbt.op100_enrolments (status);
 
 create table if not exists cbt.op100_days (
-  user_id        uuid not null references cbt.op100_enrolments(user_id) on delete cascade,
+  user_id        uuid not null references cbt.op100_enrolments(user_id),
   day            date not null,
   day_no         int not null,
   assessment_id  uuid references cbt.assessments(id),
@@ -101,7 +101,7 @@ create index if not exists op100_days_day on cbt.op100_days (day);
 
 create table if not exists cbt.op100_excuses (
   id          bigint generated always as identity primary key,
-  user_id     uuid not null references cbt.op100_enrolments(user_id) on delete cascade,
+  user_id     uuid not null references cbt.op100_enrolments(user_id),
   day         date not null,
   reason      text not null check (reason in ('illness','school_exam','family_emergency','other')),
   note        text check (length(note) <= 500),
@@ -329,19 +329,16 @@ language plpgsql volatile security definer set search_path = cbt, pg_temp as $$
 #variable_conflict use_column
 declare c cbt.op100_config := cbt._op100_cfg();
 begin
-  create temp table if not exists _op100_seen (qid uuid primary key, last_seen date, wrong boolean) on commit drop;
-  truncate _op100_seen;
-  insert into _op100_seen
-  select aq.question_id, max(d.day),
-         bool_or(exists (select 1 from cbt.attempt_answers aa join cbt.attempts t on t.id = aa.attempt_id
-                         where t.assessment_id = d.assessment_id and t.user_id = p_user and t.status = 'final'
-                           and aa.question_id = aq.question_id and aa.is_correct is not true))
-  from cbt.op100_days d join cbt.assessment_questions aq on aq.assessment_id = d.assessment_id
-  where d.user_id = p_user
-  group by aq.question_id;
-
   return query
-  with eligible as (
+  with seen as (
+    select aq.question_id as qid, max(d.day) as last_seen,
+           bool_or(exists (select 1 from cbt.attempt_answers aa join cbt.attempts t on t.id = aa.attempt_id
+                           where t.assessment_id = d.assessment_id and t.user_id = p_user and t.status = 'final'
+                             and aa.question_id = aq.question_id and aa.is_correct is not true)) as wrong
+    from cbt.op100_days d join cbt.assessment_questions aq on aq.assessment_id = d.assessment_id
+    where d.user_id = p_user
+    group by aq.question_id
+  ), eligible as (
     select q.id, q.version, coalesce(o.position, 9999) as pos
     from cbt.questions q
     left join cbt.topic_order o on o.topic_id = q.topic_id
@@ -353,11 +350,11 @@ begin
   ), fresh as (
     select e.id, e.version, false as is_review,
            row_number() over (order by case when p_mixed then 0 else e.pos end, md5(e.id::text || p_user::text)) as rk
-    from eligible e where not exists (select 1 from _op100_seen s where s.qid = e.id)
+    from eligible e where not exists (select 1 from seen s where s.qid = e.id)
   ), review as (
     select e.id, e.version, true as is_review,
            row_number() over (order by (not s.wrong), s.last_seen, md5(e.id::text || p_user::text)) as rk
-    from eligible e join _op100_seen s on s.qid = e.id
+    from eligible e join seen s on s.qid = e.id
   )
   select f.id, f.version, f.is_review from fresh f where f.rk <= p_n
   union all
@@ -393,22 +390,18 @@ begin
           false, false, 'live', p_user, true)
   returning id into v_a;
 
-  create temp table if not exists _op100_set (qid uuid, ver int, grp int, ord int, review boolean) on commit drop;
-  truncate _op100_set;
   foreach v_sid in array e.subjects loop
     i := i + 1;
     v_count := case when v_mock then case when (select code from cbt.subjects where id = v_sid) = 'ENG' then 60 else 40 end
                     else v_each + case when i <= v_extra then 1 else 0 end end;
     for r in select * from cbt._op100_pick(p_user, v_sid, v_count, v_no >= c.exam_mode_day or v_mock, v_picked) loop
-      insert into _op100_set values (r.question_id, r.version, i, (select count(*) from _op100_set where grp = i) + 1, r.is_review);
+      insert into cbt.assessment_questions (assessment_id, question_id, question_version, position)
+      values (v_a, r.question_id, r.version, cardinality(v_picked) + 1);
       v_picked := v_picked || r.question_id;
       if r.is_review then v_review := v_review || r.question_id; end if;
     end loop;
   end loop;
-
-  insert into cbt.assessment_questions (assessment_id, question_id, question_version, position)
-  select v_a, qid, ver, row_number() over (order by grp, ord) from _op100_set;
-  get diagnostics v_total = row_count;
+  v_total := cardinality(v_picked);
   if v_total = 0 then raise exception 'no questions available' using errcode = 'P0002'; end if;
   if v_mock then
     update cbt.assessments set time_limit_sec = greatest(600, (7200 * v_total / 180)) where id = v_a;
@@ -483,8 +476,8 @@ begin
   end if;
   return null;
 end $$;
-drop trigger if exists op100_attempt_final on cbt.attempts;
-create trigger op100_attempt_final after insert or update of status on cbt.attempts
+
+create or replace trigger op100_attempt_final after insert or update of status on cbt.attempts
   for each row execute function cbt._op100_attempt_trigger();
 
 -- ───────────────────────── Rules engine ─────────────────────────
@@ -882,3 +875,13 @@ grant execute on function cbt.op100_build_all(date), cbt.op100_nightly(date) to 
 -- ───────────────────────── Schedule ─────────────────────────
 select cron.schedule('op100-build',   '30 4 * * *', 'select cbt.op100_build_all()');   -- 05:30 Lagos
 select cron.schedule('op100-nightly', '5 23 * * *', 'select cbt.op100_nightly()');     -- 00:05 Lagos
+
+-- JIT made one subject pick take ~1.1 s on the live bank (34 ms without it).
+alter function cbt._op100_pick(uuid, smallint, int, boolean, uuid[]) set jit = off;
+alter function cbt._op100_build_day(uuid, date) set jit = off;
+alter function cbt.op100_today() set jit = off;
+alter function cbt.op100_leaderboard(text, integer) set jit = off;
+alter function cbt.op100_day_report(date) set jit = off;
+alter function cbt.op100_spotlight(date) set jit = off;
+alter function cbt.op100_build_all(date) set jit = off;
+alter function cbt._op100_on_final(uuid) set jit = off;
