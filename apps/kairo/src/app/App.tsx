@@ -58,6 +58,10 @@ const TestimonialForm = lazy(() => import('../features/voice/Pages').then((m) =>
 const Reviews = lazy(() => import('../features/voice/Pages').then((m) => ({ default: m.Reviews })));
 const FiVoice = lazy(() => import('../features/founder/StudentVoice'));
 const Recap = lazy(() => import('../features/recap/Recap'));
+const Op100 = lazy(() => import('../features/op100/Op100'));
+const Op100Report = lazy(() => import('../features/op100/Report'));
+const Op100Return = lazy(() => import('../features/op100/PayReturn'));
+const Op100Admin = lazy(() => import('../features/op100/Admin'));
 const Unsubscribe = lazy(() => import('../features/notifications-prefs/Notifications').then((m) => ({ default: m.Unsubscribe })));
 const FiReferrals = lazy(() => import('../features/founder/ReferralIntel'));
 const FiOverview = lazy(() => import('../features/founder/Overview'));
@@ -163,6 +167,10 @@ export function App() {
             <Route path="/profile/privacy" element={<ProfilePrivacy />} />
             <Route path="/profile/notifications" element={<NotificationPrefs />} />
             <Route path="/recap" element={<Recap />} />
+            <Route path="/op100" element={<Op100 />} />
+            <Route path="/op100/day/:day" element={<Op100Report />} />
+            <Route path="/op100/return" element={<Op100Return />} />
+            <Route path="/op100/admin" element={<Op100Admin />} />
             <Route path="/feedback" element={<FeedbackCentre />} />
             <Route path="/feedback/review" element={<TestimonialForm />} />
             <Route path="/reviews" element={<Reviews />} />

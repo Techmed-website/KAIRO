@@ -1,0 +1,29 @@
+name: KAIRO app check (PRs)
+
+# Typecheck, unit tests and build for apps/kairo on pull requests into the live branch. No deploy.
+on:
+  pull_request:
+    branches: [ccr-03fba2de-mk3oq7]
+    paths:
+      - 'apps/kairo/**'
+      - '.github/workflows/kairo-app-check.yml'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/kairo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/kairo/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://unbgborbhxzsotaieiun.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: build-check-only

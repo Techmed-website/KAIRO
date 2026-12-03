@@ -331,6 +331,41 @@ select pg_temp.check((j -> 'today' ->> 'is_mock')::boolean and (j -> 'today' ->>
 select pg_temp.check((select time_limit_sec > 0 from cbt.assessments a join cbt.op100_days d on d.assessment_id = a.id
                       where d.user_id = '0a100000-0000-0000-0000-0000000000b1' and d.day = '2026-12-12'), 'mock is timed');
 
+-- ── Checkout: a paid website order enrols the student; a failure is kept for the founder ──
+select pg_temp.clock('2026-12-12 10:00+01');
+create table if not exists public.orders (reference text primary key, product_id text, status text default 'pending', email text, amount numeric);
+create or replace trigger op100_order_paid after update of status on public.orders
+  for each row execute function cbt._op100_order_paid_trigger();
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('0a100000-0000-0000-0000-0000000000a7', 'ifeoma@example.com', '{"full_name":"Ifeoma N"}'),
+  ('0a100000-0000-0000-0000-0000000000a6', 'jide@example.com', '{"full_name":"Jide K"}');
+select pg_temp.as_user('0a100000-0000-0000-0000-0000000000a7');
+select cbt.op100_accept_rules('["daily","misses","catchup","removal","speed","excuses","outages","late","removal_means","reentry","classes"]');
+reset role;
+insert into cbt.profiles (id, full_name, email) values ('0a100000-0000-0000-0000-0000000000a6', 'Jide K', 'jide@example.com') on conflict do nothing;
+insert into cbt.op100_orders (reference, user_id, kind, subjects, price_type, amount) values
+  ('ref-ok', '0a100000-0000-0000-0000-0000000000a7', 'join', array['ENG','BIO'], 'public', 3000),
+  ('ref-norules', '0a100000-0000-0000-0000-0000000000a6', 'join', array['ENG'], 'public', 1500);
+insert into public.orders (reference, product_id, amount) values ('ref-ok', 'operation-100', 3000), ('ref-norules', 'operation-100', 1500);
+update public.orders set status = 'paid' where reference in ('ref-ok', 'ref-norules');
+select pg_temp.check((select status = 'enrolled' from cbt.op100_orders where reference = 'ref-ok')
+                     and exists (select 1 from cbt.op100_enrolments where user_id = '0a100000-0000-0000-0000-0000000000a7' and amount_paid = 3000),
+  'a paid order enrols the student');
+select pg_temp.check((select status = 'failed' and error like '%rules%' from cbt.op100_orders where reference = 'ref-norules'),
+  'an order that cannot enrol is kept as failed with the reason');
+select pg_temp.as_user('0a100000-0000-0000-0000-0000000000a7');
+select pg_temp.check((cbt.op100_order_status('ref-ok') ->> 'status') = 'enrolled', 'student polls own order');
+do $$ begin perform cbt.op100_order_status('ref-norules'); raise exception 'FAIL: read another student''s order';
+exception when no_data_found then raise notice 'ok  students only see their own orders'; end $$;
+reset role;
+insert into cbt.op100_rule_acceptances (user_id, version, rules) values ('0a100000-0000-0000-0000-0000000000a6', '2026-12-03', '[]');
+select pg_temp.as_user('0a100000-0000-0000-0000-0000000000f1');
+select pg_temp.check(cbt.op100_admin_retry_order('ref-norules') = 'enrolled', 'founder retries a failed order');
+reset role;
+update public.orders set status = 'pending' where reference = 'ref-ok'; update public.orders set status = 'paid' where reference = 'ref-ok';
+select pg_temp.check((select reentries = 0 and amount_paid = 3000 from cbt.op100_enrolments where user_id = '0a100000-0000-0000-0000-0000000000a7'),
+  'a repeated paid update does not enrol twice');
+
 -- ── Anonymous role cannot call anything ──
 reset role; set role anon;
 do $$ begin perform cbt.op100_info(); raise exception 'FAIL: anon called op100_info';
