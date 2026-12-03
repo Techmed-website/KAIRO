@@ -36,7 +36,7 @@ export default function Admin() {
   useEffect(load, []);
 
   const decide = async (id: number, approve: boolean) => {
-    try { await rpc('op100_admin_decide_excuse', { p_id: id, p_approve: approve }); toast(approve ? 'Approved' : 'Declined'); load(); }
+    try { const r = await rpc('op100_admin_decide_excuse', { p_id: id, p_approve: approve }) as { reinstated?: boolean } | null; toast(!approve ? 'Declined' : r?.reinstated ? 'Approved: the student is back in the race' : 'Approved'); load(); }
     catch (e) { toast(friendlyError(e)); }
   };
   const voidDay = async (f: Flag) => {

@@ -20,6 +20,7 @@ grant all on g to authenticated, anon, service_role;
 create table if not exists public.entitlements (
   id uuid primary key default gen_random_uuid(), user_id uuid, resource_id text, is_active boolean default true,
   revoked_at timestamptz, expires_at timestamptz);
+alter table public.entitlements add column if not exists customer_email text;
 
 -- Fixtures: 12 published questions per subject in two class-order topics, key always A.
 insert into cbt.subjects (code, name) values ('ENG','Use of English'),('MTH','Mathematics'),('PHY','Physics'),('CHM','Chemistry'),('BIO','Biology')
@@ -151,6 +152,13 @@ do $$ begin perform cbt.op100_join_free(array['ENG']); raise exception 'FAIL: no
 exception when insufficient_privilege then raise notice 'ok  free entry is only for Ultimate'; end $$;
 select pg_temp.as_user('0a100000-0000-0000-0000-0000000000b1');
 select pg_temp.check((cbt.op100_info() ->> 'member')::boolean and not (cbt.op100_info() ->> 'ultimate')::boolean, 'member price flag for paid-class students');
+-- A class plan linked only by email (bought on the website before the account existed) still counts.
+reset role;
+insert into auth.users (id, email, raw_user_meta_data) values ('0a100000-0000-0000-0000-0000000000a5', 'Kemi@Example.com', '{"full_name":"Kemi A"}') on conflict do nothing;
+insert into public.entitlements (customer_email, resource_id, is_active) values ('kemi@example.com', 'cohort-ultimate', true);
+select pg_temp.as_user('0a100000-0000-0000-0000-0000000000a5');
+select pg_temp.check((cbt.op100_info() ->> 'member')::boolean and (cbt.op100_info() ->> 'ultimate')::boolean,
+  'a plan linked by email gives the member price and Ultimate entry (matches op100-pay)');
 reset role;
 
 -- ── Before Day 1 there is no set ──
@@ -195,6 +203,9 @@ select pg_temp.finish('0a100000-0000-0000-0000-0000000000a9', '2026-12-05', 'B',
 select pg_temp.check((select on_time and flagged and not voided from cbt.op100_days where user_id = '0a100000-0000-0000-0000-0000000000a9' and day = '2026-12-05'),
   'a very fast set counts but is flagged for the founder');
 select pg_temp.finish('0a100000-0000-0000-0000-0000000000a8', '2026-12-05', 'B', 900);   -- Hauwa gets all 10 wrong
+select pg_temp.finish('0a100000-0000-0000-0000-0000000000a8', '2026-12-05', 'A', 900);   -- and retakes it after reading the answers
+select pg_temp.check((select score = 0 from cbt.op100_days where user_id = '0a100000-0000-0000-0000-0000000000a8' and day = '2026-12-05'),
+  'retaking a finished set does not raise its score (first full submission counts)');
 
 -- Report: subjects, weakest topics first, links.
 select pg_temp.as_user('0a100000-0000-0000-0000-0000000000a1');
@@ -214,6 +225,10 @@ select pg_temp.finish('0a100000-0000-0000-0000-0000000000b1', '2026-12-05');
 select pg_temp.finish('0a100000-0000-0000-0000-0000000000b1', '2026-12-06');
 select pg_temp.check((select completed_at is not null and not on_time from cbt.op100_days where user_id = '0a100000-0000-0000-0000-0000000000b1' and day = '2026-12-05'),
   'a caught-up set is cleared but still a miss');
+select pg_temp.as_user('0a100000-0000-0000-0000-0000000000b1');
+select pg_temp.check((cbt.op100_home() -> 'today' ->> 'completed')::boolean and (cbt.op100_home() ->> 'catch_up')::int = 0
+                     and (cbt.op100_home() ->> 'streak')::int = 1, 'Home card summary (read only)');
+reset role;
 select pg_temp.as_user('0a100000-0000-0000-0000-0000000000a9'); select cbt.op100_today(); reset role;
 select pg_temp.finish('0a100000-0000-0000-0000-0000000000a9', '2026-12-06', 'A', 900);
 select pg_temp.as_user('0a100000-0000-0000-0000-0000000000a8'); select cbt.op100_today(); reset role;
@@ -268,11 +283,37 @@ select pg_temp.check((select status = 'active' from cbt.op100_enrolments where u
 select pg_temp.clock('2026-12-11 00:05+01'); select cbt._op100_evaluate('0a100000-0000-0000-0000-0000000000e1', '2026-12-10');
 select pg_temp.check((select status = 'removed' and removal_reason = 'missed_3_days_in_a_week' from cbt.op100_enrolments
                       where user_id = '0a100000-0000-0000-0000-0000000000e1'), 'third miss in a week = removed');
+-- He was ill on Thursday: removed at 00:05 Friday, he still sends the "day after" excuse, the founder approves, he is back.
+select pg_temp.clock('2026-12-11 09:00+01');
+select pg_temp.as_user('0a100000-0000-0000-0000-0000000000e1');
+select pg_temp.check((cbt.op100_request_excuse('2026-12-10', 'illness', 'fever') ->> 'sent')::boolean, 'a removed student can still excuse the day that removed him');
+do $$ begin perform cbt.op100_request_excuse('2026-12-09', 'illness'); raise exception 'FAIL: removed student excused an older day';
+exception when sqlstate '42501' then raise notice 'ok  only the removal day can be excused after removal'; end $$;
+reset role;
+insert into g select 'ex', to_jsonb(id) from cbt.op100_excuses where user_id = '0a100000-0000-0000-0000-0000000000e1' and day = '2026-12-10';
+select pg_temp.as_user('0a100000-0000-0000-0000-0000000000f1');
+select pg_temp.check((cbt.op100_admin_decide_excuse((select (j #>> '{}')::bigint from g where k = 'ex'), true) ->> 'reinstated')::boolean,
+  'approving that excuse reinstates him');
+reset role;
+select pg_temp.check((select status = 'active' and removed_on is null from cbt.op100_enrolments where user_id = '0a100000-0000-0000-0000-0000000000e1')
+                     and (select (excuse_status, excuse_source) = ('approved','outage') from cbt.op100_days where user_id = '0a100000-0000-0000-0000-0000000000e1' and day = '2026-12-11'),
+  'reinstated: back in, and the day spent waiting needs no make-up');
+select pg_temp.as_user('0a100000-0000-0000-0000-0000000000e1');
+select pg_temp.check((select string_agg(c ->> 'day', ',' order by c ->> 'day') from jsonb_array_elements(cbt.op100_today() -> 'catch_up') c)
+                     = '2026-12-08,2026-12-09,2026-12-10', 'catch-up: his misses and the excused day (by next Sunday), oldest first');
+reset role;
+select cbt._op100_remove('0a100000-0000-0000-0000-0000000000e1', 'test_reset');   -- the founder tools below re-enrol him
 
 -- ── Excuses: pending/approved days are not misses; a 4th request withdraws ──
 select pg_temp.clock('2026-12-07 21:00+01');
 select pg_temp.as_user('0a100000-0000-0000-0000-0000000000a9');
 select pg_temp.check((cbt.op100_request_excuse('2026-12-07', 'illness', 'malaria') ->> 'excuses_left')::int = 2, 'excuse sent, 2 left');
+reset role;
+select pg_temp.as_user('0a100000-0000-0000-0000-0000000000b1');
+do $$ begin perform cbt.op100_request_excuse('2026-12-06', 'illness'); raise exception 'FAIL: excuse spent on a day done on time';
+exception when sqlstate '22023' then raise notice 'ok  no excuse for a day already done on time'; end $$;
+reset role;
+select pg_temp.as_user('0a100000-0000-0000-0000-0000000000a9');
 do $$ begin perform cbt.op100_request_excuse('2026-12-01', 'illness'); raise exception 'FAIL: old excuse accepted';
 exception when sqlstate '22023' then raise notice 'ok  excuses only on the day or the day after'; end $$;
 reset role;
@@ -307,6 +348,11 @@ select pg_temp.check((cbt.op100_spotlight('2026-12-05') -> 'tiers' -> 'bronze' -
 reset role;
 select pg_temp.check((select (excuse_status, excuse_source) = ('approved','outage') from cbt.op100_days
                       where user_id = '0a100000-0000-0000-0000-0000000000b1' and day = '2026-12-10'), 'outage day is excused');
+select pg_temp.clock('2026-12-11 09:00+01');
+select pg_temp.as_user('0a100000-0000-0000-0000-0000000000b1');
+select pg_temp.check(not exists (select 1 from jsonb_array_elements(cbt.op100_today() -> 'catch_up') c where c ->> 'day' = '2026-12-10'),
+  'an outage day is not offered for catch-up (no make-up)');
+reset role;
 select pg_temp.check((select count(*) from cbt.op100_excuses where user_id = '0a100000-0000-0000-0000-0000000000b1') = 0,
   'outage excuses do not use up a student''s 3');
 
@@ -316,6 +362,9 @@ select pg_temp.as_user('0a100000-0000-0000-0000-0000000000a8');
 select pg_temp.check((cbt.op100_leaderboard('overall') ->> 'tier') = 'bronze'
                      and (select bool_and(r ->> 'name' in ('Hauwa','Gift')) from jsonb_array_elements(cbt.op100_leaderboard('overall') -> 'rows') r),
   'a Bronze student sees only Bronze');
+select pg_temp.check((select count(*) filter (where (r ->> 'me')::boolean) = 1 from jsonb_array_elements(cbt.op100_leaderboard('overall', 1) -> 'rows') r),
+  'the caller always sees their own row');
+select pg_temp.check(jsonb_array_length(cbt.op100_leaderboard('streak') -> 'rows') >= 1, 'streak board');
 select pg_temp.check(jsonb_array_length(cbt.op100_leaderboard('today') -> 'rows') >= 1, 'today''s board lists finished sets');
 select pg_temp.as_user('0a100000-0000-0000-0000-0000000000d1', true);
 do $$ begin perform cbt.op100_leaderboard('overall'); raise exception 'FAIL: outsider saw the leaderboard';
@@ -330,6 +379,24 @@ reset role;
 select pg_temp.check((j -> 'today' ->> 'is_mock')::boolean and (j -> 'today' ->> 'total')::int = 120, 'mock day: English 60 + 40 per other subject, capped by the bank (40+40+40)') from g where k = 'mock';
 select pg_temp.check((select time_limit_sec > 0 from cbt.assessments a join cbt.op100_days d on d.assessment_id = a.id
                       where d.user_id = '0a100000-0000-0000-0000-0000000000b1' and d.day = '2026-12-12'), 'mock is timed');
+-- Bayo runs out of time with 30 questions blank: the timer started a full time limit ago and the deadline just passed.
+do $$
+declare v_a uuid := (select assessment_id from cbt.op100_days where user_id = '0a100000-0000-0000-0000-0000000000b1' and day = '2026-12-12');
+        v_lim int := (select time_limit_sec from cbt.assessments where id = v_a); v_t uuid := gen_random_uuid();
+begin
+  update cbt.assessments set opens_at = now() - make_interval(secs => v_lim + 120) where id = v_a;
+  perform pg_temp.as_user('0a100000-0000-0000-0000-0000000000b1');
+  perform cbt.start_attempt(v_t, v_a, 'test', null);
+  execute 'reset role';
+  update cbt.attempts set started_at = now() - make_interval(secs => v_lim + 5), deadline_at = now() - interval '5 seconds' where id = v_t;
+  perform pg_temp.as_user('0a100000-0000-0000-0000-0000000000b1');
+  perform cbt.submit_attempt(jsonb_build_object('id', v_t, 'origin', 'online', 'answers',
+         (select jsonb_agg(jsonb_build_object('question_id', q ->> 'id', 'selected', 'A'))
+          from (select q from jsonb_array_elements(cbt.get_paper(v_a) -> 'questions') q offset 30) z)));
+  execute 'reset role';
+end $$;
+select pg_temp.check((select completed_at is not null and on_time from cbt.op100_days where user_id = '0a100000-0000-0000-0000-0000000000b1' and day = '2026-12-12'),
+  'a mock submitted when the timer ran out counts, even with blanks');
 
 -- ── Checkout: a paid website order enrols the student; a failure is kept for the founder ──
 select pg_temp.clock('2026-12-12 10:00+01');
@@ -365,6 +432,13 @@ reset role;
 update public.orders set status = 'pending' where reference = 'ref-ok'; update public.orders set status = 'paid' where reference = 'ref-ok';
 select pg_temp.check((select reentries = 0 and amount_paid = 3000 from cbt.op100_enrolments where user_id = '0a100000-0000-0000-0000-0000000000a7'),
   'a repeated paid update does not enrol twice');
+-- Paying at 10:30 pm on Day 100 would start the race after it ends: refused.
+select pg_temp.clock('2027-03-14 22:30+01');
+insert into cbt.profiles (id, full_name, email) values ('0a100000-0000-0000-0000-0000000000a5', 'Kemi A', 'kemi@example.com') on conflict do nothing;
+insert into cbt.op100_rule_acceptances (user_id, version, rules) values ('0a100000-0000-0000-0000-0000000000a5', '2026-12-03', '[]');
+do $$ begin perform cbt._op100_enrol('0a100000-0000-0000-0000-0000000000a5', array['ENG'], 'public', 1500, 'join');
+  raise exception 'FAIL: enrolled to start after Day 100';
+exception when sqlstate 'P0001' then raise notice 'ok  no enrolment that would start after Day 100'; end $$;
 
 -- ── Anonymous role cannot call anything ──
 reset role; set role anon;
