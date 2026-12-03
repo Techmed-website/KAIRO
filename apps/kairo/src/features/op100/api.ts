@@ -86,6 +86,9 @@ export async function verifyPayment(reference: string) {
   await supabase.functions.invoke('pay-verify', { body: { reference } }).catch(() => null);
 }
 
+/** WhatsApp community for students in the race (removed students leave it, see the rules). */
+export const COMMUNITY_URL = 'https://chat.whatsapp.com/Id6KRQArotg7gD9hBPokBf';
+
 /** The rules, in the order students tick them. Ids must match cbt.op100_accept_rules. */
 export const RULES: { id: string; title: string; text: string }[] = [
   { id: 'daily', title: '100 questions every day', text: 'Every day from Day 1 (Sat 5 Dec) to Day 100 (Sun 14 Mar), my set opens at 6:00 am. It counts only when I answer every question and submit by 11:59 pm.' },

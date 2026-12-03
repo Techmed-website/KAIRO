@@ -8,7 +8,7 @@ import { SUBJECT_ICONS } from '../../ui/subjectIcons';
 import { Sheet, Tabs, toast } from '../../ui/components';
 import { IcBack, IcCheck, IcCheckCircle, IcFlame, IcLock, IcTrophy, IcX } from '../../ui/icons';
 import {
-  acceptRules, checkout, joinFree, loadBoard, loadInfo, loadToday, naira, REASONS, REMOVAL_TEXT, requestExcuse, RULES,
+  acceptRules, checkout, COMMUNITY_URL, joinFree, loadBoard, loadInfo, loadToday, naira, REASONS, REMOVAL_TEXT, requestExcuse, RULES,
   shortDate, TIER_LABEL, tierFor, timeLagos, type BoardRow, type Day, type Info, type Tier, type Today,
 } from './api';
 import './op100.css';
@@ -255,6 +255,11 @@ function Race({ info, t, onChange }: { info: Info; t: Today; onChange: () => voi
           <div><b>{t.days_done ?? 0}</b><span>days done</span></div>
           <div><b>{(t.questions_answered ?? 0).toLocaleString()}</b><span>questions</span></div>
       </section>
+
+      <a className="card op-community" href={COMMUNITY_URL} target="_blank" rel="noopener noreferrer">
+        <div className="grow"><b>Join the Operation 100 WhatsApp group</b><span className="small muted">Study with everyone still in the race.</span></div>
+        <span className="btn btn-sm btn-primary">Join</span>
+      </a>
 
       <section className="card op-step" aria-labelledby="h-week">
         <div className="row-between"><h2 id="h-week">This week</h2>
