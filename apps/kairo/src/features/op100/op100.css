@@ -153,3 +153,7 @@
 .op-topic .grow { display: grid; gap: 2px; }
 .op-pct-chip { flex: none; width: 56px; box-sizing: border-box; text-align: center; font-size: var(--fs-sm); font-weight: var(--fw-bold); padding: 4px 6px; border-radius: var(--r-sm);
   color: var(--band); background: var(--band-bg); }
+
+/* WhatsApp community link */
+.op-community { display: flex; align-items: center; gap: var(--s3); text-decoration: none; color: inherit; }
+.op-community .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
