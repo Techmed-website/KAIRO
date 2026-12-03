@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { startAssessment } from '../../lib/session';
 import { friendlyError } from '../../lib/supabase';
 import { subjectName } from '../../lib/subjects';
+import type { SubjectCode } from '../../lib/types';
+import { SUBJECT_ICONS } from '../../ui/subjectIcons';
 import { Sheet, Tabs, toast } from '../../ui/components';
 import { IcBack, IcCheck, IcFlame, IcLock, IcTrophy } from '../../ui/icons';
 import {
@@ -42,19 +44,21 @@ export default function Op100() {
   );
 }
 
-function Countdown() {
+function useNow(ms = 1000) {
   const [now, setNow] = useState(Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
-  const left = Math.max(0, UTME_START - now);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t); }, [ms]);
+  return now;
+}
+
+/** One compact row: days to UTME plus a ticking h:m:s, so the hero never fills the first screen. */
+function Countdown() {
+  const left = Math.max(0, UTME_START - useNow());
   const d = Math.floor(left / 86400000), h = Math.floor(left / 3600000) % 24, m = Math.floor(left / 60000) % 60, s = Math.floor(left / 1000) % 60;
   const pad = (n: number) => String(n).padStart(2, '0');
   return (
-    <div className="op-count" role="timer" aria-label={`${d} days to UTME`}>
-      <div><b className="num">{d}</b><span>days</span></div>
-      <div><b className="num">{pad(h)}</b><span>hrs</span></div>
-      <div><b className="num">{pad(m)}</b><span>min</span></div>
-      <div><b className="num">{pad(s)}</b><span>sec</span></div>
-    </div>
+    <p className="op-count num" role="timer" aria-label={`${d} days to UTME`}>
+      <b>{d}</b> days <span aria-hidden="true">{pad(h)}:{pad(m)}:{pad(s)}</span> to UTME
+    </p>
   );
 }
 
@@ -64,31 +68,42 @@ function Hero({ info }: { info: Info }) {
     <header className="op-hero">
       <p className="op-kicker">OPERATION 100 · UTME 2027</p>
       <h1>10,000 questions. 100 days.</h1>
-      <p className="op-sub">Not everyone will make it to Day 100.</p>
       <Countdown />
       <p className="op-race num">
         {c.day_no > 0 ? <>Day {c.day_no} of {c.days_total} · </> : <>Day 1 is Sat 5 Dec · </>}
-        {c.started > 0 ? <>{c.still_in} of {c.started} still in the race</> : <>be among the first in</>}
+        {c.started > 0 ? <>{c.still_in.toLocaleString()} of {c.started.toLocaleString()} still in</> : <>be among the first in</>}
       </p>
     </header>
   );
 }
 
-// ───────────────────────── Join ─────────────────────────
+// ───────────────────────── Join: subjects → rules → pay ─────────────────────────
+const SPLIT: Record<number, string> = { 1: '100 a day', 2: '50 each', 3: '34 / 33 / 33', 4: '25 each' };
+const STEPS = ['Subjects', 'Rules', 'Pay'] as const;
+
+/** The day this student's race would start if they paid now (10 pm or later = tomorrow; never before Day 1). */
+function startDay(info: Info) {
+  const now = new Date();
+  const hour = Number(now.toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Africa/Lagos' }));
+  const d = new Date(now.getTime() + (hour >= 22 ? 86400000 : 0)).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+  return d < info.counter.start_date ? info.counter.start_date : d;
+}
+
 function Join({ info, onDone }: { info: Info; onDone: () => void }) {
+  const [step, setStep] = useState(0);
   const [subjects, setSubjects] = useState<string[]>(['ENG', 'PHY', 'CHM', 'BIO']);
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const priceType = info.member ? 'member' : 'public';
-  const price = (n: number) => info.prices[priceType][String(n)];
+  const price = (k: number) => info.prices[priceType][String(k)];
   const n = subjects.length;
+  const tier = tierFor(n || 1);
   const allTicked = RULES.every((r) => ticked.has(r.id));
   const toggle = (c: string) => setSubjects((s) => (s.includes(c) ? s.filter((x) => x !== c) : s.length < 4 ? [...s, c] : s));
   const tick = (id: string) => setTicked((s) => { const x = new Set(s); if (x.has(id)) x.delete(id); else x.add(id); return x; });
+  const go = (i: number) => { setStep(i); window.scrollTo({ top: 0 }); };
 
   const join = async () => {
-    if (!n) return toast('Choose at least one subject.');
-    if (!allTicked) return toast('Tick every rule to continue.');
     setBusy(true);
     try {
       await acceptRules(RULES.map((r) => r.id));
@@ -101,61 +116,102 @@ function Join({ info, onDone }: { info: Info; onDone: () => void }) {
 
   return (
     <>
-      <section className="card stack-sm" aria-labelledby="h-how">
-        <h2 id="h-how">How it works</h2>
-        <ul className="op-list">
-          <li><b>Exactly 100 questions a day</b>, whether you take 1 subject or 4. Never 300.</li>
-          <li>Past JAMB questions in your class topic order, then mixed exam-mode sets from Day 71.</li>
-          <li>After every set you see your score, strongest and weakest topics, and the explanation for every question.</li>
-          <li>Full UTME mock on 12 Dec, 9 Jan, 13 Feb, 6 Mar and 13 Mar. It replaces that day's set.</li>
-          <li>A leaderboard for your tier, a daily spotlight, and recognition for everyone who shows up on time.</li>
-        </ul>
-      </section>
-
-      <section className="card stack-sm" aria-labelledby="h-subj">
-        <h2 id="h-subj">Choose your subjects</h2>
-        <div className="op-subjects">
-          {ALL.map((c) => (
-            <button key={c} type="button" className={`op-subj${subjects.includes(c) ? ' on' : ''}`} aria-pressed={subjects.includes(c)} onClick={() => toggle(c)}>
-              {subjects.includes(c) && <IcCheck aria-hidden="true" />}{subjectName(c)}
-            </button>
-          ))}
-        </div>
-        {n > 0 && <p className="op-split small muted num">{n} subject{n > 1 ? 's' : ''} → {n === 4 ? '25 each' : n === 3 ? '34 + 33 + 33' : n === 2 ? '50 each' : '100'} a day</p>}
-        <div className="op-tiers">
-          {[4, 3, 2, 1].map((k) => (
-            <div key={k} className={`op-tier t-${tierFor(k)}${n === k ? ' on' : ''}`}>
-              <b>{TIER_LABEL[tierFor(k)]}</b><span>{k} subject{k > 1 ? 's' : ''}</span>
-              <span className="num">{info.ultimate ? 'Free' : naira(price(k))}</span>
-            </div>
-          ))}
-        </div>
-        {!info.ultimate && n > 0 && n < 4 && (
-          <p className="op-nudge small">Diamond (all four) is the full 10,000, the full UTME mock and the top leaderboard, for only {naira(price(4) - price(n))} more.</p>
-        )}
-        <p className="small muted">
-          {info.ultimate ? 'You are on TECHMED Ultimate: Operation 100 is free for you.'
-            : info.member ? 'TECHMED class price applied.'
-            : <>TECHMED class students pay less ({naira(info.prices.member['4'])} for all four). <a className="gold-link" href="https://techmedng.com/utme-2027" target="_blank" rel="noopener">See the classes</a></>}
-        </p>
-      </section>
-
-      <section className="card stack-sm" aria-labelledby="h-rules">
-        <h2 id="h-rules">The rules (tick each one)</h2>
-        {RULES.map((r) => (
-          <label key={r.id} className={`op-rule${ticked.has(r.id) ? ' on' : ''}`}>
-            <input type="checkbox" checked={ticked.has(r.id)} onChange={() => tick(r.id)} />
-            <span><b>{r.title}</b><span className="small muted">{r.text}</span></span>
-          </label>
+      <ol className="op-steps" aria-label="Joining steps">
+        {STEPS.map((label, i) => (
+          <li key={label} className={i === step ? 'now' : i < step ? 'done' : ''} aria-current={i === step ? 'step' : undefined}>
+            <span className="num">{i < step ? <IcCheck aria-hidden="true" /> : i + 1}</span>{label}
+          </li>
         ))}
-      </section>
+      </ol>
 
-      <div className="op-cta">
-        <button className="btn btn-accent btn-lg btn-block" disabled={busy || !n || !allTicked} onClick={join}>
-          {busy ? 'Please wait…' : info.ultimate ? 'Join free' : `Join ${TIER_LABEL[tierFor(n || 1)]} · ${naira(price(n || 1))}`}
-        </button>
-        {!allTicked && <p className="small muted center">Tick all {RULES.length} rules to continue.</p>}
-      </div>
+      {step === 0 && (
+        <section className="card op-step" aria-labelledby="h-subj">
+          <div>
+            <h2 id="h-subj">Choose your subjects</h2>
+            <p className="small muted">Up to 4. It is always 100 questions a day in total.</p>
+          </div>
+          <div className="op-subjects" role="group" aria-label="Subjects">
+            {ALL.map((c) => {
+              const on = subjects.includes(c), Icon = SUBJECT_ICONS[c as SubjectCode];
+              return (
+                <button key={c} type="button" className={`op-subj s-${c.toLowerCase()}${on ? ' on' : ''}`} aria-pressed={on}
+                  disabled={!on && n >= 4} onClick={() => toggle(c)}>
+                  <span className="op-subj-ic"><Icon aria-hidden="true" /></span>
+                  <span className="grow">{subjectName(c)}</span>
+                  <span className="op-box">{on && <IcCheck aria-hidden="true" />}</span>
+                </button>
+              );
+            })}
+          </div>
+          {n >= 4 && <p className="small muted">Four is the most. Untick one to swap it.</p>}
+
+          <div className={`op-sum t-${tier}`} aria-live="polite">
+            {n ? <>
+              <div className="grow"><b>{TIER_LABEL[tier]}</b><span className="small num">{n} subject{n > 1 ? 's' : ''} · {SPLIT[n]}{n > 1 ? ' a day' : ''}</span></div>
+              <b className="num op-price">{info.ultimate ? 'Free' : naira(price(n))}</b>
+            </> : <span className="small">Choose at least one subject.</span>}
+          </div>
+          {!info.ultimate && n > 0 && n < 4 && (
+            <p className="op-nudge small">Diamond (all four) gets the full UTME mock and the top leaderboard for {naira(price(4) - price(n))} more.</p>
+          )}
+          <p className="small muted">
+            {info.ultimate ? 'You are on TECHMED Ultimate: Operation 100 is free for you.'
+              : info.member ? 'TECHMED class price applied.'
+              : <>TECHMED class students pay {naira(info.prices.member['4'])} for all four. <a className="gold-link" href="https://techmedng.com/utme-2027" target="_blank" rel="noopener">See the classes</a></>}
+          </p>
+          <button className="btn btn-primary btn-lg btn-block" disabled={!n} onClick={() => go(1)}>{n ? `Continue · ${TIER_LABEL[tier]} ${info.ultimate ? 'free' : naira(price(n))}` : 'Choose a subject'}</button>
+
+          <details className="op-how">
+            <summary>How Operation 100 works</summary>
+            <ul className="op-list small">
+              <li>Past JAMB questions in your class topic order, then mixed exam-mode sets from Day 71.</li>
+              <li>After every set: your score, weakest topics and an explanation for every question.</li>
+              <li>Full UTME mocks on 12 Dec, 9 Jan, 13 Feb, 6 Mar and 13 Mar replace that day’s set.</li>
+              <li>A leaderboard for your tier and a daily spotlight for students who show up on time.</li>
+            </ul>
+          </details>
+        </section>
+      )}
+
+      {step === 1 && (
+        <section className="card op-step" aria-labelledby="h-rules">
+          <div className="row-between">
+            <h2 id="h-rules">The rules</h2>
+            <span className={`op-tally num${allTicked ? ' ok' : ''}`}>{ticked.size}/{RULES.length}</span>
+          </div>
+          <p className="small muted">Removal is automatic. Tap each rule to show you have read it.</p>
+          <div className="op-rules">
+            {RULES.map((r, i) => (
+              <label key={r.id} className={`op-rule${ticked.has(r.id) ? ' on' : ''}`}>
+                <input type="checkbox" checked={ticked.has(r.id)} onChange={() => tick(r.id)} />
+                <span className="grow"><b><span className="num muted">{i + 1}.</span> {r.title}</b><span className="small">{r.text}</span></span>
+              </label>
+            ))}
+          </div>
+          <button className="btn btn-primary btn-lg btn-block" disabled={!allTicked} onClick={() => go(2)}>
+            {allTicked ? 'I agree, continue' : `Tick ${RULES.length - ticked.size} more to continue`}
+          </button>
+          <button className="btn btn-ghost btn-block" onClick={() => go(0)}>Back to subjects</button>
+        </section>
+      )}
+
+      {step === 2 && (
+        <section className="card op-step" aria-labelledby="h-pay">
+          <h2 id="h-pay">Your place in the race</h2>
+          <dl className="op-dl">
+            <div><dt>Tier</dt><dd><span className={`op-badge t-${tier}`}><IcTrophy aria-hidden="true" />{TIER_LABEL[tier]}</span></dd></div>
+            <div><dt>Subjects</dt><dd>{subjects.map(subjectName).join(', ')}</dd></div>
+            <div><dt>Every day</dt><dd className="num">100 questions{n > 1 ? ` (${SPLIT[n]})` : ''}</dd></div>
+            <div><dt>You start</dt><dd>{shortDate(startDay(info))}, 6:00 am</dd></div>
+            <div className="op-total"><dt>Total</dt><dd className="num">{info.ultimate ? 'Free' : naira(price(n))}</dd></div>
+          </dl>
+          <button className="btn btn-accent btn-lg btn-block" disabled={busy} onClick={join}>
+            {busy ? 'Please wait…' : info.ultimate ? 'Join free' : `Pay ${naira(price(n))} and join`}
+          </button>
+          {!info.ultimate && <p className="small muted center-text"><IcLock aria-hidden="true" className="op-inline-ic" /> Secure Paystack checkout: card, transfer or USSD. No refunds.</p>}
+          <button className="btn btn-ghost btn-block" disabled={busy} onClick={() => go(0)}>Change subjects</button>
+        </section>
+      )}
     </>
   );
 }
