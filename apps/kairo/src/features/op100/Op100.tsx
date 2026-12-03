@@ -6,7 +6,7 @@ import { subjectName } from '../../lib/subjects';
 import type { SubjectCode } from '../../lib/types';
 import { SUBJECT_ICONS } from '../../ui/subjectIcons';
 import { Sheet, Tabs, toast } from '../../ui/components';
-import { IcBack, IcCheck, IcFlame, IcLock, IcTrophy } from '../../ui/icons';
+import { IcBack, IcCheck, IcCheckCircle, IcFlame, IcLock, IcTrophy, IcX } from '../../ui/icons';
 import {
   acceptRules, checkout, joinFree, loadBoard, loadInfo, loadToday, naira, REASONS, REMOVAL_TEXT, requestExcuse, RULES,
   shortDate, TIER_LABEL, tierFor, timeLagos, type BoardRow, type Day, type Info, type Tier, type Today,
@@ -92,15 +92,13 @@ function startDay(info: Info) {
 function Join({ info, onDone }: { info: Info; onDone: () => void }) {
   const [step, setStep] = useState(0);
   const [subjects, setSubjects] = useState<string[]>(['ENG', 'PHY', 'CHM', 'BIO']);
-  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const priceType = info.member ? 'member' : 'public';
   const price = (k: number) => info.prices[priceType][String(k)];
   const n = subjects.length;
   const tier = tierFor(n || 1);
-  const allTicked = RULES.every((r) => ticked.has(r.id));
   const toggle = (c: string) => setSubjects((s) => (s.includes(c) ? s.filter((x) => x !== c) : s.length < 4 ? [...s, c] : s));
-  const tick = (id: string) => setTicked((s) => { const x = new Set(s); if (x.has(id)) x.delete(id); else x.add(id); return x; });
   const go = (i: number) => { setStep(i); window.scrollTo({ top: 0 }); };
 
   const join = async () => {
@@ -175,22 +173,20 @@ function Join({ info, onDone }: { info: Info; onDone: () => void }) {
 
       {step === 1 && (
         <section className="card op-step" aria-labelledby="h-rules">
-          <div className="row-between">
+          <div>
             <h2 id="h-rules">The rules</h2>
-            <span className={`op-tally num${allTicked ? ' ok' : ''}`}>{ticked.size}/{RULES.length}</span>
+            <p className="small muted">Removal is automatic and nobody warns you first. Read all {RULES.length}.</p>
           </div>
-          <p className="small muted">Removal is automatic. Tap each rule to show you have read it.</p>
-          <div className="op-rules">
-            {RULES.map((r, i) => (
-              <label key={r.id} className={`op-rule${ticked.has(r.id) ? ' on' : ''}`}>
-                <input type="checkbox" checked={ticked.has(r.id)} onChange={() => tick(r.id)} />
-                <span className="grow"><b><span className="num muted">{i + 1}.</span> {r.title}</b><span className="small">{r.text}</span></span>
-              </label>
+          <ol className="op-rules">
+            {RULES.map((r) => (
+              <li key={r.id} className="op-rule"><b>{r.title}</b><span className="small">{r.text}</span></li>
             ))}
-          </div>
-          <button className="btn btn-primary btn-lg btn-block" disabled={!allTicked} onClick={() => go(2)}>
-            {allTicked ? 'I agree, continue' : `Tick ${RULES.length - ticked.size} more to continue`}
-          </button>
+          </ol>
+          <label className={`op-agree${agreed ? ' on' : ''}`}>
+            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+            <span>I have read all {RULES.length} rules and I accept them.</span>
+          </label>
+          <button className="btn btn-primary btn-lg btn-block" disabled={!agreed} onClick={() => go(2)}>Continue to payment</button>
           <button className="btn btn-ghost btn-block" onClick={() => go(0)}>Back to subjects</button>
         </section>
       )}
@@ -230,41 +226,56 @@ function Race({ info, t, onChange }: { info: Info; t: Today; onChange: () => voi
     catch (e) { toast(friendlyError(e)); }
   };
 
+  const catchUp = t.catch_up ?? [];
+  const misses = t.misses_this_week ?? 0, limit = t.miss_limit ?? 2;
   return (
     <>
-      <section className="op-me">
-        <span className={`op-badge t-${me.tier}`}><IcTrophy aria-hidden="true" />{TIER_LABEL[me.tier]}</span>
-        <div className="op-stats num">
-          <div><b>{t.streak ?? 0}</b><span><IcFlame aria-hidden="true" /> streak</span></div>
-          <div><b>{t.days_done ?? 0}</b><span>days done</span></div>
-          <div><b>{(t.questions_answered ?? 0).toLocaleString()}</b><span>questions</span></div>
-        </div>
-      </section>
+      {t.today ? <TodayCard d={t.today} onOpen={open} />
+        : <section className="card op-today"><p className="eyebrow">Your race</p><h2>Starts {shortDate(me.joined_on)}</h2><p className="small muted">Your first set opens at 6:00 am that day.</p></section>}
 
-      {t.today && <DayCard d={t.today} label="Today" onOpen={open} />}
-      {!t.today && <p className="card">Your race starts on {shortDate(me.joined_on)}. Day 1 sets open at 6:00 am.</p>}
-
-      {!!t.catch_up?.length && (
-        <section className="stack-sm" aria-labelledby="h-catch">
-          <h2 id="h-catch" className="op-h2">Catch up</h2>
-          {t.catch_up.map((d) => <DayCard key={d.day} d={d} label={shortDate(d.day)} onOpen={open} catchUp />)}
+      {!!catchUp.length && (
+        <section className="card op-catch" aria-labelledby="h-catch">
+          <div>
+            <h2 id="h-catch">Catch up: {catchUp.length} set{catchUp.length > 1 ? 's' : ''}</h2>
+            <p className="small">Finish by Sunday 11:59 pm or you are removed. Each one still counts as a miss.</p>
+          </div>
+          {catchUp.map((d) => (
+            <div key={d.day} className="op-catch-row">
+              <div className="grow"><b>Day {d.day_no} · {shortDate(d.day)}</b>
+                <span className="small muted num">{d.excuse === 'pending' ? 'Excuse waiting for approval' : `${d.total ?? 100} questions${d.in_progress_attempt ? ' · started' : ''}`}</span></div>
+              <button className="btn btn-sm btn-primary" onClick={() => open(d)}>{d.in_progress_attempt ? 'Continue' : 'Start'}</button>
+            </div>
+          ))}
         </section>
       )}
 
-      <section className="card stack-sm" aria-labelledby="h-week">
+      <section className="card op-me op-stats num" aria-label="Your race">
+          <div className={`t-${me.tier}`}><b><IcTrophy aria-hidden="true" />{TIER_LABEL[me.tier]}</b><span>your tier</span></div>
+          <div><b><IcFlame aria-hidden="true" className="op-flame" />{t.streak ?? 0}</b><span>day streak</span></div>
+          <div><b>{t.days_done ?? 0}</b><span>days done</span></div>
+          <div><b>{(t.questions_answered ?? 0).toLocaleString()}</b><span>questions</span></div>
+      </section>
+
+      <section className="card op-step" aria-labelledby="h-week">
         <div className="row-between"><h2 id="h-week">This week</h2>
-          <span className={`small num ${(t.misses_this_week ?? 0) >= (t.miss_limit ?? 2) ? 'op-warn' : 'muted'}`}>{t.misses_this_week ?? 0} of {t.miss_limit ?? 2} misses used</span></div>
+          <span className={`op-pill num${misses >= limit ? ' bad' : misses ? ' warn' : ''}`}>{misses} of {limit} misses used</span></div>
         <div className="op-week">
-          {(t.week ?? []).map((w) => (
-            <div key={w.day} className={`op-dot ${w.on_time ? 'ok' : w.completed ? 'late' : w.excuse === 'approved' ? 'exc' : w.day < todayLagos() ? 'miss' : ''}`}>
-              <span>{new Date(`${w.day}T12:00:00+01:00`).toLocaleDateString('en-NG', { weekday: 'narrow' })}</span>
-            </div>
-          ))}
+          {(t.week ?? []).map((w) => {
+            const state = w.on_time ? 'ok' : w.completed ? 'late' : w.excuse === 'approved' ? 'exc' : w.day < todayLagos() ? 'miss' : '';
+            return (
+              <div key={w.day} className={`op-wd${w.day === todayLagos() ? ' today' : ''}`}>
+                <span className="small muted">{new Date(`${w.day}T12:00:00+01:00`).toLocaleDateString('en-NG', { weekday: 'narrow' })}</span>
+                <span className={`op-dot ${state}`} aria-label={`${shortDate(w.day)}: ${STATE_LABEL[state]}`}>{state === 'ok' ? <IcCheck aria-hidden="true" /> : state === 'miss' ? <IcX aria-hidden="true" /> : null}</span>
+              </div>
+            );
+          })}
         </div>
-        <p className="small muted">Green on time · amber caught up (still a miss) · red missed · blue excused. Missed sets close Sunday 11:59 pm.</p>
-        <div className="row op-actions">
-          <button className="btn btn-sm" onClick={() => setExcuse(true)} disabled={(t.excuses_left ?? 0) <= 0}>Send an excuse ({t.excuses_left ?? 0} left)</button>
-          {me.subjects.length < 4 && <button className="btn btn-sm" onClick={() => setUpgrade(true)}>Add a subject</button>}
+        <ul className="op-legend small muted">
+          <li><i className="op-dot ok" />On time</li><li><i className="op-dot late" />Caught up</li><li><i className="op-dot miss" />Missed</li><li><i className="op-dot exc" />Excused</li>
+        </ul>
+        <div className="op-actions">
+          <button className="btn" onClick={() => setExcuse(true)} disabled={(t.excuses_left ?? 0) <= 0}>Send an excuse <span className="muted num">· {t.excuses_left ?? 0} left</span></button>
+          {me.subjects.length < 4 && <button className="btn" onClick={() => setUpgrade(true)}>Add a subject</button>}
         </div>
       </section>
 
@@ -275,26 +286,41 @@ function Race({ info, t, onChange }: { info: Info; t: Today; onChange: () => voi
   );
 }
 
+const STATE_LABEL: Record<string, string> = { ok: 'done on time', late: 'caught up, counted as a miss', exc: 'excused', miss: 'missed', '': 'not yet' };
 const todayLagos = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
 
-function DayCard({ d, label, onOpen, catchUp }: { d: Day; label: string; onOpen: (d: Day) => void; catchUp?: boolean }) {
-  const locked = Date.now() < new Date(d.opens_at).getTime();
+function timeLeft(iso: string, now: number) {
+  const ms = Math.max(0, new Date(iso).getTime() - now);
+  const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60;
+  return h ? `${h}h ${m}m` : `${m} min`;
+}
+
+/** The one thing to do today: first on the screen, one full-width button. */
+function TodayCard({ d, onOpen }: { d: Day; onOpen: (d: Day) => void }) {
+  const now = useNow(30000);
+  const locked = now < new Date(d.opens_at).getTime();
+  const tag = <p className="eyebrow">Today · Day {d.day_no}{d.is_mock ? ' · UTME mock' : ''}</p>;
+  if (d.completed) return (
+    <section className={`card op-today done${d.on_time ? '' : ' late'}`}>
+      {tag}
+      <h2 className="num">{d.score}/{d.total} <span className="op-tick"><IcCheckCircle aria-hidden="true" />{d.on_time ? 'Done on time' : 'Caught up'}</span></h2>
+      <p className="small muted">{d.on_time ? 'One more day in the race. Tomorrow’s set opens at 6:00 am.' : 'Cleared, but counted as a miss.'}</p>
+      <Link className="btn btn-primary btn-block" to={`/op100/day/${d.day}`}>See your report</Link>
+    </section>
+  );
   return (
-    <section className={`card op-day${d.completed ? ' done' : ''}`}>
-      <div className="grow">
-        <p className="eyebrow">{label} · Day {d.day_no}{d.is_mock ? ' · UTME mock' : ''}</p>
-        <h3 className="num">{d.completed ? `${d.score}/${d.total}${d.on_time ? '' : ' · caught up'}` : `${d.total ?? 100} questions`}</h3>
-        <p className="small muted">
-          {d.completed ? (d.on_time ? 'Done on time.' : 'Cleared, but counted as a miss.')
-            : d.excuse === 'pending' ? 'Excuse sent, waiting for approval.'
-            : locked ? `Opens at ${timeLagos(d.opens_at)}.`
-            : catchUp ? `Finish by ${shortDate(d.catch_up_until.slice(0, 10))} 11:59 pm.` : 'Answer every question and submit by 11:59 pm.'}
-          {d.review_count > 0 && !d.completed ? ` Includes ${d.review_count} Review questions.` : ''}
-        </p>
-      </div>
-      {d.completed
-        ? <Link className="btn btn-sm" to={`/op100/day/${d.day}`}>See report</Link>
-        : <button className="btn btn-accent" disabled={locked} onClick={() => onOpen(d)}>{locked ? <IcLock aria-hidden="true" /> : d.in_progress_attempt ? 'Continue' : 'Start'}</button>}
+    <section className="card op-today">
+      {tag}
+      <h2 className="num">{d.total ?? 100} questions</h2>
+      <p className="small muted">
+        {d.excuse === 'pending' ? 'Excuse sent, waiting for approval. '
+          : locked ? `Opens at ${timeLagos(d.opens_at)}. `
+          : <>Submit by 11:59 pm · <b className="op-left num">{timeLeft(d.deadline, now)} left</b> </>}
+        {d.review_count > 0 ? `Includes ${d.review_count} Review questions.` : ''}
+      </p>
+      <button className="btn btn-accent btn-lg btn-block" disabled={locked} onClick={() => onOpen(d)}>
+        {locked ? <><IcLock aria-hidden="true" /> Opens {timeLagos(d.opens_at)}</> : d.in_progress_attempt ? `Continue Day ${d.day_no}` : `Start Day ${d.day_no}`}
+      </button>
     </section>
   );
 }
