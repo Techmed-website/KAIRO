@@ -342,10 +342,10 @@ function Board({ tier }: { tier: Tier }) {
   );
 }
 
-function ExcuseSheet({ open, onClose, onSent }: { open: boolean; onClose: () => void; onSent: () => void }) {
+function ExcuseSheet({ open, onClose, onSent, onlyDay }: { open: boolean; onClose: () => void; onSent: () => void; onlyDay?: string }) {
   const t = todayLagos();
   const y = new Date(Date.now() - 86400000).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
-  const [day, setDay] = useState(t);
+  const [day, setDay] = useState(onlyDay ?? t);
   const [reason, setReason] = useState('illness');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -353,7 +353,8 @@ function ExcuseSheet({ open, onClose, onSent }: { open: boolean; onClose: () => 
     setBusy(true);
     try {
       const r = await requestExcuse(day, reason, note);
-      toast(r.withdrawn ? 'That was a 4th excuse, so you have been withdrawn from the race.' : 'Excuse sent. The founder will review it.');
+      toast(r.withdrawn ? 'That was a 4th excuse, so you have been withdrawn from the race.'
+        : onlyDay ? 'Excuse sent. If it is approved, you are back in the race.' : 'Excuse sent. The founder will review it.');
       onClose(); onSent();
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
@@ -362,10 +363,11 @@ function ExcuseSheet({ open, onClose, onSent }: { open: boolean; onClose: () => 
       <div className="sheet-body stack-sm">
         <h3>Send an excuse</h3>
         <p className="small muted">For illness, a school exam or a family emergency. 3 excuses at most; a 4th request withdraws you.</p>
-        <div className="chip-row">
-          <button className="chip" aria-pressed={day === t} onClick={() => setDay(t)}>Today</button>
-          <button className="chip" aria-pressed={day === y} onClick={() => setDay(y)}>Yesterday</button>
-        </div>
+        {onlyDay ? <p className="small"><b>For {shortDate(onlyDay)}.</b> If the founder approves it, you are back in the race.</p> : (
+          <div className="chip-row">
+            <button className="chip" aria-pressed={day === t} onClick={() => setDay(t)}>Today</button>
+            <button className="chip" aria-pressed={day === y} onClick={() => setDay(y)}>Yesterday</button>
+          </div>)}
         <div className="chip-row">{REASONS.map((r) => <button key={r.id} className="chip" aria-pressed={reason === r.id} onClick={() => setReason(r.id)}>{r.label}</button>)}</div>
         <textarea className="input" rows={3} maxLength={500} placeholder="A short note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
         <button className="btn btn-accent btn-block" disabled={busy} onClick={send}>{busy ? 'Sending…' : 'Send excuse'}</button>
@@ -409,9 +411,16 @@ function UpgradeSheet({ open, onClose, info }: { open: boolean; onClose: () => v
 }
 
 // ───────────────────────── Out / finished ─────────────────────────
+const RULE_REMOVALS = ['missed_3_days_in_a_week', 'unfinished_set_at_sunday_deadline'];
+
 function Out({ info }: { info: Info }) {
   const me = info.me!;
   const [busy, setBusy] = useState(false);
+  const [excuse, setExcuse] = useState(false);
+  const [sent, setSent] = useState(false);
+  // Removed at 00:05 today for yesterday: the "day after" excuse for yesterday is still open, and approval reinstates.
+  const removalDay = me.removed_on ? new Date(new Date(`${me.removed_on}T12:00:00+01:00`).getTime() - 86400000).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }) : '';
+  const canExcuse = me.status === 'removed' && RULE_REMOVALS.includes(me.removal_reason ?? '') && me.removed_on === todayLagos();
   const cost = me.subjects.length * info.prices.reentry_per_subject;
   const back = async () => {
     setBusy(true);
@@ -425,6 +434,12 @@ function Out({ info }: { info: Info }) {
     <section className="card stack-sm op-out">
       <h2>You are out of the race</h2>
       <p>{REMOVAL_TEXT[me.removal_reason ?? ''] ?? 'You left the race.'}{me.removed_on ? ` (${shortDate(me.removed_on)})` : ''}</p>
+      {canExcuse && (
+        <div className="op-nudge small stack-sm">
+          <p><b>Were you ill, writing a school exam or dealing with a family emergency on {shortDate(removalDay)}?</b> Send an excuse today. If the founder approves it, you are back in the race without paying.</p>
+          <button className="btn btn-sm" disabled={sent} onClick={() => setExcuse(true)}>{sent ? 'Excuse sent, waiting for approval' : `Send an excuse for ${shortDate(removalDay)}`}</button>
+        </div>
+      )}
       <p className="small muted">Your past results are safe. Come back now and you start from today; the days you missed are not added.</p>
       <button className="btn btn-accent btn-block" disabled={busy} onClick={back}>
         {busy ? 'Please wait…' : info.ultimate ? 'Re-enter free' : `Re-enter · ${naira(cost)} (${naira(info.prices.reentry_per_subject)} per subject)`}
@@ -432,6 +447,7 @@ function Out({ info }: { info: Info }) {
       {!info.member && !info.ultimate && (
         <p className="small">Need more structure than daily practice? <a className="gold-link" href="https://techmedng.com/utme-2027" target="_blank" rel="noopener">TECHMED classes</a> teach every topic live.</p>
       )}
+      {canExcuse && <ExcuseSheet open={excuse} onClose={() => setExcuse(false)} onSent={() => setSent(true)} onlyDay={removalDay} />}
     </section>
   );
 }

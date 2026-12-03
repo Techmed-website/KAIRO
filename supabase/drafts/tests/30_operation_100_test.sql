@@ -283,6 +283,26 @@ select pg_temp.check((select status = 'active' from cbt.op100_enrolments where u
 select pg_temp.clock('2026-12-11 00:05+01'); select cbt._op100_evaluate('0a100000-0000-0000-0000-0000000000e1', '2026-12-10');
 select pg_temp.check((select status = 'removed' and removal_reason = 'missed_3_days_in_a_week' from cbt.op100_enrolments
                       where user_id = '0a100000-0000-0000-0000-0000000000e1'), 'third miss in a week = removed');
+-- He was ill on Thursday: removed at 00:05 Friday, he still sends the "day after" excuse, the founder approves, he is back.
+select pg_temp.clock('2026-12-11 09:00+01');
+select pg_temp.as_user('0a100000-0000-0000-0000-0000000000e1');
+select pg_temp.check((cbt.op100_request_excuse('2026-12-10', 'illness', 'fever') ->> 'sent')::boolean, 'a removed student can still excuse the day that removed him');
+do $$ begin perform cbt.op100_request_excuse('2026-12-09', 'illness'); raise exception 'FAIL: removed student excused an older day';
+exception when sqlstate '42501' then raise notice 'ok  only the removal day can be excused after removal'; end $$;
+reset role;
+insert into g select 'ex', to_jsonb(id) from cbt.op100_excuses where user_id = '0a100000-0000-0000-0000-0000000000e1' and day = '2026-12-10';
+select pg_temp.as_user('0a100000-0000-0000-0000-0000000000f1');
+select pg_temp.check((cbt.op100_admin_decide_excuse((select (j #>> '{}')::bigint from g where k = 'ex'), true) ->> 'reinstated')::boolean,
+  'approving that excuse reinstates him');
+reset role;
+select pg_temp.check((select status = 'active' and removed_on is null from cbt.op100_enrolments where user_id = '0a100000-0000-0000-0000-0000000000e1')
+                     and (select (excuse_status, excuse_source) = ('approved','outage') from cbt.op100_days where user_id = '0a100000-0000-0000-0000-0000000000e1' and day = '2026-12-11'),
+  'reinstated: back in, and the day spent waiting needs no make-up');
+select pg_temp.as_user('0a100000-0000-0000-0000-0000000000e1');
+select pg_temp.check((select string_agg(c ->> 'day', ',' order by c ->> 'day') from jsonb_array_elements(cbt.op100_today() -> 'catch_up') c)
+                     = '2026-12-08,2026-12-09,2026-12-10', 'catch-up: his misses and the excused day (by next Sunday), oldest first');
+reset role;
+select cbt._op100_remove('0a100000-0000-0000-0000-0000000000e1', 'test_reset');   -- the founder tools below re-enrol him
 
 -- ── Excuses: pending/approved days are not misses; a 4th request withdraws ──
 select pg_temp.clock('2026-12-07 21:00+01');
@@ -328,6 +348,11 @@ select pg_temp.check((cbt.op100_spotlight('2026-12-05') -> 'tiers' -> 'bronze' -
 reset role;
 select pg_temp.check((select (excuse_status, excuse_source) = ('approved','outage') from cbt.op100_days
                       where user_id = '0a100000-0000-0000-0000-0000000000b1' and day = '2026-12-10'), 'outage day is excused');
+select pg_temp.clock('2026-12-11 09:00+01');
+select pg_temp.as_user('0a100000-0000-0000-0000-0000000000b1');
+select pg_temp.check(not exists (select 1 from jsonb_array_elements(cbt.op100_today() -> 'catch_up') c where c ->> 'day' = '2026-12-10'),
+  'an outage day is not offered for catch-up (no make-up)');
+reset role;
 select pg_temp.check((select count(*) from cbt.op100_excuses where user_id = '0a100000-0000-0000-0000-0000000000b1') = 0,
   'outage excuses do not use up a student''s 3');
 

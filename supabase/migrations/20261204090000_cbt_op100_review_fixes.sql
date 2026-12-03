@@ -1,6 +1,6 @@
 -- Operation 100: fixes from the logic review (4 Dec 2026). No table, column or function is dropped; every function
--- keeps its signature. Founder decisions still open (excuse after an automatic removal, outage make-up, mock size for
--- 1-3 subjects) are NOT changed here.
+-- keeps its signature. Founder decisions (4 Dec 2026): an approved excuse reinstates a student the rules removed for
+-- that day; KAIRO outage days need no make-up; mocks keep the UTME format (English 60, others 40) for every tier.
 --
 --  1. Retaking a finished set no longer raises its score. The first full submission counts (it was greatest(), so a
 --     second go after reading the explanations put 100/100 on the leaderboard).
@@ -17,6 +17,12 @@
 --     Timed on 1,000 Diamond students x 60 days: leaderboard 60-80 ms, set builder ~14 ms per subject, so the
 --     builder, streak and spotlight are left as they were.
 --  8. op100_home(): a read-only summary for the Home card, so opening Home never builds sets.
+--  9. Excuse after an automatic removal: a student removed at 00:05 for missing a day may still send the "day after"
+--     excuse for that day. If the founder approves it, the student is reinstated: the days spent waiting, today included,
+--     are excused (no make-up, not one of their 3; today's set can still be done) and the rules are re-checked for the
+--     removal day.
+-- 10. Outage days (op100_admin_outage) need no make-up: they are not offered for catch-up, never trigger
+--     "excused_set_not_finished", and do not break a streak.
 
 -- ───────────────────────── 7. Index ─────────────────────────
 create index if not exists attempts_assessment_user on cbt.attempts (assessment_id, user_id);
@@ -192,11 +198,12 @@ begin
   if e.status = 'active' and v_today between greatest(e.joined_on, c.start_date) and c.end_date then
     -- missed sets this week (days never opened included) and excused ones from last week, oldest first
     for x in select g::date from generate_series(greatest(ws, e.joined_on, c.start_date), v_today - 1, interval '1 day') g
-             where not exists (select 1 from cbt.op100_days dd where dd.user_id = uid and dd.day = g::date and dd.completed_at is not null)
+             where not exists (select 1 from cbt.op100_days dd where dd.user_id = uid and dd.day = g::date
+                               and (dd.completed_at is not null or (dd.excuse_status = 'approved' and dd.excuse_source = 'outage')))
              union
              select dd.day from cbt.op100_days dd
              where dd.user_id = uid and dd.completed_at is null and dd.day >= greatest(ws - 7, e.joined_on) and dd.day < ws
-               and dd.excuse_status = 'approved'
+               and dd.excuse_status = 'approved' and dd.excuse_source is distinct from 'outage'
              order by 1 loop
       v_catch := v_catch || cbt._op100_day_json(cbt._op100_build_day(uid, x));
     end loop;
@@ -234,7 +241,8 @@ begin
                                           'score', d.score, 'total', coalesce(d.total, (cbt._op100_cfg()).daily_total)) end,
     'catch_up', case when e.status <> 'active' then 0 else (
         select count(*) from generate_series(greatest(ws, e.joined_on), v_today - 1, interval '1 day') g
-        where not exists (select 1 from cbt.op100_days dd where dd.user_id = uid and dd.day = g::date and dd.completed_at is not null)) end,
+        where not exists (select 1 from cbt.op100_days dd where dd.user_id = uid and dd.day = g::date
+                          and (dd.completed_at is not null or (dd.excuse_status = 'approved' and dd.excuse_source = 'outage')))) end,
     'streak', cbt._op100_streak(uid));
 end $$;
 
@@ -244,7 +252,13 @@ returns jsonb language plpgsql security definer set search_path = cbt, pg_temp a
 declare uid uuid := auth.uid(); c cbt.op100_config := cbt._op100_cfg(); e cbt.op100_enrolments; v_used int;
 begin
   select * into e from cbt.op100_enrolments where user_id = uid for update;
-  if e.user_id is null or e.status <> 'active' then raise exception 'not in the race' using errcode = '42501'; end if;
+  -- removed at 00:05 for missing a day: the "day after" excuse for that day is still allowed (approval reinstates)
+  if e.status = 'removed' and e.removal_reason in ('missed_3_days_in_a_week', 'unfinished_set_at_sunday_deadline')
+     and p_day = e.removed_on - 1 then
+    null;
+  elsif e.user_id is null or e.status <> 'active' then
+    raise exception 'not in the race' using errcode = '42501';
+  end if;
   if p_day not between greatest(cbt._op100_today() - 1, e.joined_on) and cbt._op100_today() then
     raise exception 'excuses must be sent on the day or the day after' using errcode = '22023';
   end if;
@@ -256,6 +270,9 @@ begin
     raise exception 'already sent for that day' using errcode = '23505';
   end if;
   select count(*) into v_used from cbt.op100_excuses where user_id = uid and status in ('pending','approved');
+  if v_used >= c.excuse_limit and e.status <> 'active' then
+    raise exception 'you have no excuses left' using errcode = '22023';
+  end if;
   if v_used >= c.excuse_limit then
     perform cbt._op100_remove(uid, 'excuse_limit_reached', 'withdrawn');
     return jsonb_build_object('withdrawn', true);
@@ -265,6 +282,90 @@ begin
   values (uid, p_day, p_day - c.start_date + 1, 'pending', 'student')
   on conflict (user_id, day) do update set excuse_status = 'pending', excuse_source = 'student';
   return jsonb_build_object('sent', true, 'excuses_left', c.excuse_limit - v_used - 1);
+end $$;
+
+-- ───────────────────────── 10. Rules engine: outage days need no make-up ─────────────────────────
+create or replace function cbt._op100_evaluate(p_user uuid, p_day date)
+returns text language plpgsql security definer set search_path = cbt, pg_temp as $$
+declare e cbt.op100_enrolments; c cbt.op100_config := cbt._op100_cfg(); ws date := cbt._op100_week_start(p_day); x date;
+begin
+  select * into e from cbt.op100_enrolments where user_id = p_user;
+  if e.status <> 'active' or p_day < e.joined_on then return 'skip'; end if;
+  -- every counting day of this week so far has a row (a student who never opened a day still missed it)
+  for x in select generate_series(greatest(ws, e.joined_on), p_day, interval '1 day')::date loop
+    insert into cbt.op100_days (user_id, day, day_no) values (p_user, x, x - c.start_date + 1) on conflict do nothing;
+  end loop;
+  if cbt._op100_week_misses(p_user, p_day) > c.week_miss_limit then
+    perform cbt._op100_remove(p_user, 'missed_3_days_in_a_week'); return 'removed';
+  end if;
+  if extract(isodow from p_day) = 7 then
+    if exists (select 1 from cbt.op100_days d where d.user_id = p_user and d.day between greatest(ws, e.joined_on) and p_day
+               and d.completed_at is null and d.excuse_status is distinct from 'approved' and d.excuse_status is distinct from 'pending') then
+      perform cbt._op100_remove(p_user, 'unfinished_set_at_sunday_deadline'); return 'removed';
+    end if;
+    if exists (select 1 from cbt.op100_days d where d.user_id = p_user and d.day between greatest(ws - 7, e.joined_on) and ws - 1
+               and d.completed_at is null and d.excuse_status = 'approved' and d.excuse_source is distinct from 'outage') then
+      perform cbt._op100_remove(p_user, 'excused_set_not_finished'); return 'removed';
+    end if;
+  end if;
+  if p_day >= c.end_date then
+    update cbt.op100_enrolments set status = 'finished', updated_at = now() where user_id = p_user and status = 'active';
+    return 'finished';
+  end if;
+  return 'ok';
+end $$;
+revoke execute on function cbt._op100_evaluate(uuid, date) from public, anon, authenticated;
+
+-- Streak: an outage day neither counts nor breaks it.
+create or replace function cbt._op100_streak(p_user uuid) returns int
+language plpgsql stable security definer set search_path = cbt, pg_temp as $$
+declare n int := 0; x date := cbt._op100_today(); v_start date := (cbt._op100_cfg()).start_date; r cbt.op100_days;
+begin
+  if not exists (select 1 from cbt.op100_days where user_id = p_user and day = x and on_time) then x := x - 1; end if;
+  while x >= v_start loop
+    select * into r from cbt.op100_days where user_id = p_user and day = x;
+    if r.on_time then n := n + 1;
+    elsif not (r.excuse_status = 'approved' and r.excuse_source = 'outage') or r.user_id is null then exit;
+    end if;
+    x := x - 1;
+  end loop;
+  return n;
+end $$;
+revoke execute on function cbt._op100_streak(uuid) from public, anon, authenticated;
+
+-- ───────────────────────── 9. Founder decides an excuse; approval reinstates ─────────────────────────
+create or replace function cbt.op100_admin_decide_excuse(p_id bigint, p_approve boolean, p_note text default null)
+returns jsonb language plpgsql security definer set search_path = cbt, pg_temp as $$
+declare x cbt.op100_excuses; e cbt.op100_enrolments; c cbt.op100_config := cbt._op100_cfg(); v text := 'ok';
+        v_today date := cbt._op100_today(); v_reinstated boolean := false;
+begin
+  perform cbt._require_admin();
+  update cbt.op100_excuses set status = case when p_approve then 'approved' else 'declined' end, decided_by = auth.uid(),
+         decided_at = now(), decision_note = p_note
+  where id = p_id and status = 'pending' returning * into x;
+  if x.id is null then raise exception 'no pending excuse with that id' using errcode = 'P0002'; end if;
+  update cbt.op100_days set excuse_status = x.status where user_id = x.user_id and day = x.day;
+  select * into e from cbt.op100_enrolments where user_id = x.user_id for update;
+
+  if p_approve and e.status = 'removed' and e.removal_reason in ('missed_3_days_in_a_week', 'unfinished_set_at_sunday_deadline')
+     and x.day = e.removed_on - 1 then
+    -- back in the race; the days spent waiting for this decision need no make-up and use none of their 3 excuses
+    update cbt.op100_enrolments set status = 'active', removed_on = null, removal_reason = null, updated_at = now()
+    where user_id = x.user_id;
+    insert into cbt.op100_days (user_id, day, day_no, excuse_status, excuse_source)
+    select x.user_id, g::date, g::date - c.start_date + 1, 'approved', 'outage'
+    from generate_series(e.removed_on, least(v_today, c.end_date), interval '1 day') g
+    on conflict (user_id, day) do update set excuse_status = 'approved', excuse_source = 'outage' where op100_days.completed_at is null;
+    insert into cbt.audit_log (actor, action, entity, entity_id, diff)
+    values (auth.uid(), 'op100_reinstated', 'op100_enrolment', x.user_id::text,
+            jsonb_build_object('excuse', x.id, 'day', x.day, 'was', e.removal_reason));
+    v_reinstated := true;
+    v := cbt._op100_evaluate(x.user_id, x.day);          -- the rules again for the removal day, now excused
+  elsif not p_approve and e.status = 'active' and x.day < v_today then
+    -- a decline may break a rule that was waiting on it
+    v := cbt._op100_evaluate(x.user_id, least(cbt._op100_week_start(x.day) + 6, v_today - 1));
+  end if;
+  return jsonb_build_object('status', x.status, 'rules', v, 'reinstated', v_reinstated);
 end $$;
 
 -- ───────────────────────── Grants and JIT ─────────────────────────
