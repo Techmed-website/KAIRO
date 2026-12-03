@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { startAssessment } from '../../lib/session';
 import { friendlyError } from '../../lib/supabase';
 import { subjectName } from '../../lib/subjects';
@@ -91,7 +91,9 @@ function startDay(info: Info) {
 
 function Join({ info, onDone }: { info: Info; onDone: () => void }) {
   const [step, setStep] = useState(0);
-  const [subjects, setSubjects] = useState<string[]>(['ENG', 'PHY', 'CHM', 'BIO']);
+  // The website's tier cards link here with ?tier=1..4: Diamond keeps the usual four, a smaller tier starts empty.
+  const asked = Number(useSearchParams()[0].get('tier')) || 4;
+  const [subjects, setSubjects] = useState<string[]>(asked >= 1 && asked < 4 ? [] : ['ENG', 'PHY', 'CHM', 'BIO']);
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const priceType = info.member ? 'member' : 'public';
@@ -126,7 +128,7 @@ function Join({ info, onDone }: { info: Info; onDone: () => void }) {
         <section className="card op-step" aria-labelledby="h-subj">
           <div>
             <h2 id="h-subj">Choose your subjects</h2>
-            <p className="small muted">Up to 4. It is always 100 questions a day in total.</p>
+            <p className="small muted">{asked < 4 && !subjects.length ? `Pick ${asked} subject${asked > 1 ? 's' : ''} for ${TIER_LABEL[tierFor(asked)]}. ` : 'Up to 4. '}It is always 100 questions a day in total.</p>
           </div>
           <div className="op-subjects" role="group" aria-label="Subjects">
             {ALL.map((c) => {
@@ -150,12 +152,12 @@ function Join({ info, onDone }: { info: Info; onDone: () => void }) {
             </> : <span className="small">Choose at least one subject.</span>}
           </div>
           {!info.ultimate && n > 0 && n < 4 && (
-            <p className="op-nudge small">Diamond (all four) gets the full UTME mock and the top leaderboard for {naira(price(4) - price(n))} more.</p>
+            <p className="op-nudge small">Diamond (all four) gets the full 180-question UTME mock for {naira(price(4) - price(n))} more.</p>
           )}
           <p className="small muted">
             {info.ultimate ? 'You are on TECHMED Ultimate: Operation 100 is free for you.'
-              : info.member ? 'TECHMED class price applied.'
-              : <>TECHMED class students pay {naira(info.prices.member['4'])} for all four. <a className="gold-link" href="https://techmedng.com/utme-2027" target="_blank" rel="noopener">See the classes</a></>}
+              : info.member ? 'TECHMED paid class student price applied.'
+              : <>TECHMED paid class students pay {naira(info.prices.member['4'])} for all four. <a className="gold-link" href="https://techmedng.com/utme-2027" target="_blank" rel="noopener">See the classes</a></>}
           </p>
           <button className="btn btn-primary btn-lg btn-block" disabled={!n} onClick={() => go(1)}>{n ? `Continue · ${TIER_LABEL[tier]} ${info.ultimate ? 'free' : naira(price(n))}` : 'Choose a subject'}</button>
 
