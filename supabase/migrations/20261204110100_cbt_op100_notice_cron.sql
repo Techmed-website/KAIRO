@@ -1,0 +1,2 @@
+-- Every 5 minutes: send the removal notices that are waiting (the function does nothing when the queue is empty).
+select cron.schedule('op100-notices', '*/5 * * * *', $c$select net.http_post(url := 'https://unbgborbhxzsotaieiun.supabase.co/functions/v1/op100-notify', body := '{}'::jsonb, headers := jsonb_build_object('Content-Type','application/json','x-techmed-notify',(select value from public.app_secrets where name='notify_hook_secret')), timeout_milliseconds := 30000)$c$);
