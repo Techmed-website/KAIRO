@@ -8,8 +8,8 @@ import { cbt, friendlyError } from '../../lib/supabase';
 import type { SubjectCode } from '../../lib/types';
 import { toast } from '../../ui/components';
 import { TrendChart, type Point } from './TrendChart';
-import { cbt as cbtRpc } from '../../lib/supabase';
 import './performance.css';
+import { cachedFetch, readCache, rpcData } from '../../lib/cache';
 
 interface Stat { topic_id: number; attempted: number; correct: number }
 interface Cmp { pct: number | null; avg_sec: number | null; community_pct: number | null; community_avg_sec: number | null }
@@ -51,13 +51,13 @@ export default function Performance() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState<number | null>(null);
   const [open, setOpen] = useState<SubjectCode | null>(null);
-  const [an, setAn] = useState<Analysis | null>(null);
-  useEffect(() => { cbtRpc().rpc('my_analysis').then(({ data }) => setAn((data as Analysis) ?? null)); }, []);
+  const [an, setAn] = useState<Analysis | null>(() => readCache<Analysis | null>('perf:analysis')?.value ?? null);
+  useEffect(() => { cachedFetch('perf:analysis', () => rpcData<Analysis | null>('my_analysis')).then((d) => setAn(d ?? null)).catch(() => {}); }, []);
 
   useEffect(() => {
     (async () => {
       try {
-        const [topics, stats, { data: results }] = await Promise.all([loadTopics(), myTopicStats(), cbt().rpc('my_results')]);
+        const [topics, stats, results] = await Promise.all([loadTopics(), myTopicStats(), cachedFetch('my_results', () => rpcData<unknown[]>('my_results'))]);
         const byId = new Map(topics.map((t) => [t.id, t]));
         setRows(((stats ?? []) as Stat[]).filter((s) => byId.has(s.topic_id) && s.attempted > 0)
           .map((s) => ({ ...byId.get(s.topic_id)!, attempted: s.attempted, correct: s.correct, pct: (100 * s.correct) / s.attempted })));

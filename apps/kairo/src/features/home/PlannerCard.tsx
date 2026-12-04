@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cbt } from '../../lib/supabase';
 import { IcArrowRight, IcCalendar } from '../../ui/icons';
+import { cachedFetch, readCache, rpcData } from '../../lib/cache';
 
 
 interface PlannedTopic { key: string; topicTitle: string; subjectName: string }
@@ -10,10 +11,11 @@ interface PlanData { current_week?: Week; completed?: string[]; input?: { target
 
 /** Study planner on Home: an invitation until a plan exists, then this week's topics. Opens the planner inside KAIRO (/planner). */
 export function PlannerCard() {
-  const [data, setData] = useState<PlanData | null | undefined>(undefined);
+  const [data, setData] = useState<PlanData | null | undefined>(() => readCache<PlanData | null>('home:plan')?.value);
 
   useEffect(() => {
-    cbt().rpc('get_study_plan').then(({ data: r }) => setData((r as { data?: PlanData } | null)?.data ?? null), () => setData(null));
+    cachedFetch('home:plan', async () => ((await rpcData<{ data?: PlanData } | null>('get_study_plan'))?.data ?? null))
+      .then(setData, () => setData((x) => (x === undefined ? null : x)));
   }, []);
 
   if (data === undefined) return null;

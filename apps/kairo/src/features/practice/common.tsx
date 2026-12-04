@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { cachedFetch } from '../../lib/cache';
 import { useNavigate } from 'react-router-dom';
 import { getCatalog } from '../../lib/catalog';
 import { startPractice, type PracticeRequest } from '../../lib/session';
@@ -23,9 +24,12 @@ export interface TopicStat { topic_id: number; attempted: number; correct: numbe
 export async function myTopicStats(): Promise<TopicStat[]> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return [];
-  const { data, error } = await cbt().from('topic_stats').select('topic_id,attempted,correct,last_attempt_at').eq('user_id', session.user.id);
-  if (error) throw error;
-  return (data ?? []) as TopicStat[];
+  // Saved copy when the network is slow or off (lib/cache.ts).
+  return cachedFetch('topic_stats', async () => {
+    const { data, error } = await cbt().from('topic_stats').select('topic_id,attempted,correct,last_attempt_at').eq('user_id', session.user.id);
+    if (error) throw error;
+    return (data ?? []) as TopicStat[];
+  });
 }
 
 export function useTopicStats() {

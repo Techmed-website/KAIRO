@@ -3,11 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { db } from '../../lib/db';
 import { scoreBySubject } from '../../lib/score';
 import { startPractice } from '../../lib/session';
-import { cbt, friendlyError } from '../../lib/supabase';
+import { friendlyError } from '../../lib/supabase';
 import { flushOutbox, onSyncChange } from '../../lib/sync';
 import type { LocalAttempt } from '../../lib/types';
 import { Spinner, toast } from '../../ui/components';
 import { SyncPill } from '../review/Result';
+import { cachedFetch, rpcData } from '../../lib/cache';
 
 interface Row { id: string; title: string; date: string; correct: number; total: number; wrong: number; sync?: LocalAttempt['sync'] }
 
@@ -29,7 +30,7 @@ export default function History() {
     }
     setRows(sortRows([...map.values()]));
     // Results from other devices.
-    const { data } = await cbt().rpc('my_results');
+    const data = await cachedFetch('my_results', () => rpcData<unknown[]>('my_results')).catch(() => []);
     for (const r of (data ?? []) as { attempt_id: string; title: string; score: number; total: number; submitted_at: string }[]) {
       if (!map.has(r.attempt_id)) map.set(r.attempt_id, { id: r.attempt_id, title: r.title, date: r.submitted_at, correct: r.score, total: r.total, wrong: -1, sync: 'synced' });
     }

@@ -123,3 +123,11 @@ export function useCached<T>(key: string | null, fetcher: () => Promise<T>): Cac
 export function clearCachedScreens() {
   try { Object.keys(localStorage).filter((k) => k.startsWith(PREFIX)).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
 }
+
+/** Call a cbt RPC and return its data, throwing on error (for use with cachedFetch / useCached). */
+export async function rpcData<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const { cbt } = await import('./supabase');
+  const { data, error } = await cbt().rpc(fn, args);
+  if (error) throw error;
+  return data as T;
+}

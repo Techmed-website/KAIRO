@@ -4,26 +4,27 @@ import { kvGet } from '../../lib/db';
 import { predictScore, MIN_PRACTICE, type Prediction, type PredictionInputs } from '../../lib/predict';
 import { startPractice } from '../../lib/session';
 import { subjectName } from '../../lib/subjects';
-import { cbt, friendlyError } from '../../lib/supabase';
+import { friendlyError } from '../../lib/supabase';
 import type { SubjectCode } from '../../lib/types';
 import { toast } from '../../ui/components';
 import { loadTopics, type Topic } from '../performance/Performance';
 import { myTopicStats } from '../practice/common';
+import { cachedFetch, readCache, rpcData } from '../../lib/cache';
 
 interface Due { due: number; upcoming: number; by_subject: { code: SubjectCode; due: number }[] }
 
 /** What to do today: review what you missed, fix your weakest topic, and where your mocks put you. */
 export function Today() {
   const nav = useNavigate();
-  const [due, setDue] = useState<Due | null>(null);
+  const [due, setDue] = useState<Due | null>(() => readCache<Due>('home:due')?.value ?? null);
   const [weak, setWeak] = useState<(Topic & { pct: number; attempted: number }) | null>(null);
-  const [pred, setPred] = useState<Prediction | null>(null);
+  const [pred, setPred] = useState<Prediction | null>(() => { const c = readCache<PredictionInputs | null>('home:pred'); return c ? predictScore(c.value) : null; });
   const [target, setTarget] = useState<number | undefined>();
   const [busy, setBusy] = useState('');
 
   useEffect(() => {
-    cbt().rpc('review_due').then(({ data }) => data && setDue(data as Due));
-    cbt().rpc('my_prediction_inputs').then(({ data }) => setPred(predictScore(data as PredictionInputs | null)));
+    cachedFetch('home:due', () => rpcData<Due>('review_due')).then((d) => d && setDue(d)).catch(() => {});
+    cachedFetch('home:pred', () => rpcData<PredictionInputs | null>('my_prediction_inputs')).then((d) => setPred(predictScore(d))).catch(() => {});
     kvGet<number>('target').then(setTarget);
     Promise.all([loadTopics(), myTopicStats()]).then(([topics, mine]) => {
       const data = mine.filter((s) => s.attempted >= 10);
