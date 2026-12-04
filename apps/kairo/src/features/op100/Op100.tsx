@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { startAssessment } from '../../lib/session';
+import { db } from '../../lib/db';
+import { useCached } from '../../lib/cache';
+import { useAuth } from '../../lib/auth';
 import { friendlyError } from '../../lib/supabase';
 import { subjectName } from '../../lib/subjects';
 import type { SubjectCode } from '../../lib/types';
@@ -18,28 +21,38 @@ const UTME_START = new Date('2027-03-15T08:30:00+01:00').getTime();
 
 /** Operation 100: join, today's set, catch-up, the week, the race and the tier leaderboard. */
 export default function Op100() {
-  const [info, setInfo] = useState<Info | null | undefined>(undefined);
-  const [today, setToday] = useState<Today | null>(null);
-  const [err, setErr] = useState('');
-  const reload = () => {
-    loadInfo().then(async (i) => {
-      setInfo(i);
-      if (i.me) setToday(await loadToday());
-    }).catch((e) => { setErr(friendlyError(e)); setInfo((x) => x ?? null); });
-  };
-  useEffect(reload, []);
+  // Both calls start together (they used to run one after the other), and the last saved copy shows at once, so
+  // the screen is never blank on a slow connection; offline it keeps working from that copy.
+  const { profile } = useAuth();
+  const infoQ = useCached('op100:info', loadInfo);
+  const todayQ = useCached('op100:today', loadToday);
+  const reload = () => { infoQ.reload(); todayQ.reload(); };
+  const info = infoQ.data;
+  const today = todayQ.data?.enrolled ? todayQ.data : null;
+  const isAdmin = profile?.role === 'admin';
 
-  if (info === undefined) return <div className="page op"><div className="skeleton" style={{ height: 200 }} /><div className="skeleton" style={{ height: 320 }} /></div>;
-  if (!info) return <div className="page op"><p className="card">{err || 'Operation 100 opens when you are online.'}</p></div>;
+  if (!info) {
+    if (infoQ.error) return (
+      <div className="page op"><section className="card stack-sm">
+        <p>{navigator.onLine ? friendlyError(infoQ.error) : 'Operation 100 needs data the first time. Connect once and it will open offline after that.'}</p>
+        <button className="btn btn-primary" onClick={reload}>Try again</button>
+      </section></div>);
+    return <div className="page op"><div className="skeleton" style={{ height: 200 }} /><div className="skeleton" style={{ height: 320 }} /></div>;
+  }
 
+  const stale = !!(infoQ.error || todayQ.error);
   return (
     <div className="page op">
-      <nav className="crumbs-lite"><Link to="/" className="icon-btn" aria-label="Back home"><IcBack /></Link></nav>
+      <nav className="crumbs-lite row-between"><Link to="/" className="icon-btn" aria-label="Back home"><IcBack /></Link>
+        {isAdmin && <Link to="/op100/admin" className="btn btn-sm">Founder desk</Link>}</nav>
+      {stale && <p className="op-stale small" role="status">You are offline or the network is slow, so this is the last saved view. <button className="link-btn" onClick={reload}>Refresh</button></p>}
       <Hero info={info} />
       {!info.me ? <Join info={info} onDone={reload} />
         : info.me.status === 'active' && today ? <Race info={info} t={today} onChange={reload} />
         : info.me.status === 'finished' ? <Finished info={info} />
-        : info.me.status !== 'active' ? <Out info={info} /> : <div className="skeleton" style={{ height: 240 }} />}
+        : info.me.status !== 'active' ? <Out info={info} />
+        : todayQ.error ? <section className="card stack-sm"><p>Your sets need a connection the first time.</p><button className="btn btn-primary" onClick={reload}>Try again</button></section>
+        : <div className="skeleton" style={{ height: 240 }} />}
     </div>
   );
 }
@@ -98,6 +111,7 @@ function Join({ info, onDone }: { info: Info; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const priceType = info.member ? 'member' : 'public';
   const price = (k: number) => info.prices[priceType][String(k)];
+  const free = info.ultimate || !!info.admin;
   const n = subjects.length;
   const tier = tierFor(n || 1);
   const toggle = (c: string) => setSubjects((s) => (s.includes(c) ? s.filter((x) => x !== c) : s.length < 4 ? [...s, c] : s));
@@ -107,7 +121,7 @@ function Join({ info, onDone }: { info: Info; onDone: () => void }) {
     setBusy(true);
     try {
       await acceptRules(RULES.map((r) => r.id));
-      if (info.ultimate) { await joinFree(subjects); toast('You are in. Welcome to Operation 100.'); onDone(); return; }
+      if (free) { await joinFree(subjects); toast(info.admin ? 'Admin access: you are in, free. You see what students see.' : 'You are in. Welcome to Operation 100.'); onDone(); return; }
       const r = await checkout('join', subjects);
       if (r.free) { await joinFree(subjects); onDone(); return; }
       location.href = r.authorization_url!;
@@ -148,18 +162,19 @@ function Join({ info, onDone }: { info: Info; onDone: () => void }) {
           <div className={`op-sum t-${tier}`} aria-live="polite">
             {n ? <>
               <div className="grow"><b>{TIER_LABEL[tier]}</b><span className="small num">{n} subject{n > 1 ? 's' : ''} · {SPLIT[n]}{n > 1 ? ' a day' : ''}</span></div>
-              <b className="num op-price">{info.ultimate ? 'Free' : naira(price(n))}</b>
+              <b className="num op-price">{free ? 'Free' : naira(price(n))}</b>
             </> : <span className="small">Choose at least one subject.</span>}
           </div>
-          {!info.ultimate && n > 0 && n < 4 && (
+          {!free && n > 0 && n < 4 && (
             <p className="op-nudge small">Diamond (all four) gets the full 180-question UTME mock for {naira(price(4) - price(n))} more.</p>
           )}
           <p className="small muted">
-            {info.ultimate ? 'You are on TECHMED Ultimate: Operation 100 is free for you.'
+            {info.admin ? 'Admin account: Operation 100 is free for you, with the same daily sets, rules and leaderboard as students.'
+              : info.ultimate ? 'You are on TECHMED Ultimate: Operation 100 is free for you.'
               : info.member ? 'TECHMED paid class student price applied.'
               : <>TECHMED paid class students pay {naira(info.prices.member['4'])} for all four. <a className="gold-link" href="https://techmedng.com/utme-2027" target="_blank" rel="noopener">See the classes</a></>}
           </p>
-          <button className="btn btn-primary btn-lg btn-block" disabled={!n} onClick={() => go(1)}>{n ? `Continue · ${TIER_LABEL[tier]} ${info.ultimate ? 'free' : naira(price(n))}` : 'Choose a subject'}</button>
+          <button className="btn btn-primary btn-lg btn-block" disabled={!n} onClick={() => go(1)}>{n ? `Continue · ${TIER_LABEL[tier]} ${free ? 'free' : naira(price(n))}` : 'Choose a subject'}</button>
 
           <details className="op-how">
             <summary>How Operation 100 works</summary>
@@ -188,7 +203,7 @@ function Join({ info, onDone }: { info: Info; onDone: () => void }) {
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
             <span>I have read all {RULES.length} rules and I accept them.</span>
           </label>
-          <button className="btn btn-primary btn-lg btn-block" disabled={!agreed} onClick={() => go(2)}>Continue to payment</button>
+          <button className="btn btn-primary btn-lg btn-block" disabled={!agreed} onClick={() => go(2)}>{free ? 'Continue' : 'Continue to payment'}</button>
           <button className="btn btn-ghost btn-block" onClick={() => go(0)}>Back to subjects</button>
         </section>
       )}
@@ -201,12 +216,12 @@ function Join({ info, onDone }: { info: Info; onDone: () => void }) {
             <div><dt>Subjects</dt><dd>{subjects.map(subjectName).join(', ')}</dd></div>
             <div><dt>Every day</dt><dd className="num">100 questions{n > 1 ? ` (${SPLIT[n]})` : ''}</dd></div>
             <div><dt>You start</dt><dd>{shortDate(startDay(info))}, 6:00 am</dd></div>
-            <div className="op-total"><dt>Total</dt><dd className="num">{info.ultimate ? 'Free' : naira(price(n))}</dd></div>
+            <div className="op-total"><dt>Total</dt><dd className="num">{free ? 'Free' : naira(price(n))}</dd></div>
           </dl>
           <button className="btn btn-accent btn-lg btn-block" disabled={busy} onClick={join}>
-            {busy ? 'Please wait…' : info.ultimate ? 'Join free' : `Pay ${naira(price(n))} and join`}
+            {busy ? 'Please wait…' : free ? 'Join free' : `Pay ${naira(price(n))} and join`}
           </button>
-          {!info.ultimate && <p className="small muted center-text"><IcLock aria-hidden="true" className="op-inline-ic" /> Secure Paystack checkout: card, transfer or USSD. No refunds.</p>}
+          {!free && <p className="small muted center-text"><IcLock aria-hidden="true" className="op-inline-ic" /> Secure Paystack checkout: card, transfer or USSD. No refunds.</p>}
           <button className="btn btn-ghost btn-block" disabled={busy} onClick={() => go(0)}>Change subjects</button>
         </section>
       )}
@@ -224,15 +239,21 @@ function Race({ info, t, onChange }: { info: Info; t: Today; onChange: () => voi
   const open = async (d: Day) => {
     if (!d.assessment_id) return;
     if (Date.now() < new Date(d.opens_at).getTime()) return toast(`Day ${d.day_no} opens at ${timeLagos(d.opens_at)}.`);
+    // Already on this phone (saved for offline, or started earlier): open it straight away, with or without data.
+    const local = await localAttempt(d.assessment_id);
+    if (local && (!navigator.onLine || local.status === 'in_progress')) return nav(`/cbt/${local.id}`);
     try { nav(`/cbt/${await startAssessment(d.assessment_id, `Operation 100 · Day ${d.day_no}`)}`); }
-    catch (e) { toast(friendlyError(e)); }
+    catch (e) {
+      if (local) return nav(`/cbt/${local.id}`);
+      toast(friendlyError(e));
+    }
   };
 
   const catchUp = t.catch_up ?? [];
   const misses = t.misses_this_week ?? 0, limit = t.miss_limit ?? 2;
   return (
     <>
-      {t.today ? <TodayCard d={t.today} onOpen={open} />
+      {t.today ? <TodayCard d={t.today} onOpen={open} onChange={onChange} />
         : <section className="card op-today"><p className="eyebrow">Your race</p><h2>Starts {shortDate(me.joined_on)}</h2><p className="small muted">Your first set opens at 6:00 am that day.</p></section>}
 
       {!!catchUp.length && (
@@ -303,7 +324,7 @@ function timeLeft(iso: string, now: number) {
 }
 
 /** The one thing to do today: first on the screen, one full-width button. */
-function TodayCard({ d, onOpen }: { d: Day; onOpen: (d: Day) => void }) {
+function TodayCard({ d, onOpen, onChange }: { d: Day; onOpen: (d: Day) => void; onChange: () => void }) {
   const now = useNow(30000);
   const locked = now < new Date(d.opens_at).getTime();
   const tag = <p className="eyebrow">Today · Day {d.day_no}{d.is_mock ? ' · UTME mock' : ''}</p>;
@@ -328,14 +349,15 @@ function TodayCard({ d, onOpen }: { d: Day; onOpen: (d: Day) => void }) {
       <button className="btn btn-accent btn-lg btn-block" disabled={locked} onClick={() => onOpen(d)}>
         {locked ? <><IcLock aria-hidden="true" /> Opens {timeLagos(d.opens_at)}</> : d.in_progress_attempt ? `Continue Day ${d.day_no}` : `Start Day ${d.day_no}`}
       </button>
+      {!locked && !d.is_mock && <SaveOffline d={d} onSaved={onChange} />}
     </section>
   );
 }
 
 function Board({ tier }: { tier: Tier }) {
   const [kind, setKind] = useState<'today' | 'overall' | 'streak'>('today');
-  const [rows, setRows] = useState<BoardRow[] | null>(null);
-  useEffect(() => { setRows(null); loadBoard(kind).then((b) => setRows(b.rows)).catch(() => setRows([])); }, [kind]);
+  const q = useCached(`op100:board:${kind}`, () => loadBoard(kind));
+  const rows: BoardRow[] | null = q.data ? q.data.rows : q.error ? [] : null;
   return (
     <section className="card stack-sm" aria-labelledby="h-board">
       <h2 id="h-board">{TIER_LABEL[tier]} leaderboard</h2>
@@ -393,7 +415,7 @@ function UpgradeSheet({ open, onClose, info }: { open: boolean; onClose: () => v
   const go = async () => {
     setBusy(true);
     try {
-      if (info.ultimate) { await joinFree([...me.subjects, ...add]); location.reload(); return; }
+      if (info.ultimate || info.admin) { await joinFree([...me.subjects, ...add]); location.reload(); return; }
       const r = await checkout('upgrade', add);
       if (r.authorization_url) location.href = r.authorization_url;
     } catch (e) { toast(friendlyError(e)); setBusy(false); }
@@ -410,7 +432,7 @@ function UpgradeSheet({ open, onClose, info }: { open: boolean; onClose: () => v
           ))}
         </div>
         <button className="btn btn-accent btn-block" disabled={busy || !add.length} onClick={go}>
-          {busy ? 'Please wait…' : info.ultimate ? 'Add free' : `Pay ${naira(cost)} and add`}
+          {busy ? 'Please wait…' : info.ultimate || info.admin ? 'Add free' : `Pay ${naira(cost)} and add`}
         </button>
       </div>
     </Sheet>
@@ -432,7 +454,7 @@ function Out({ info }: { info: Info }) {
   const back = async () => {
     setBusy(true);
     try {
-      if (info.ultimate) { await joinFree(me.subjects); location.reload(); return; }
+      if (info.ultimate || info.admin) { await joinFree(me.subjects); location.reload(); return; }
       const r = await checkout('reentry', me.subjects);
       if (r.authorization_url) location.href = r.authorization_url;
     } catch (e) { toast(friendlyError(e)); setBusy(false); }
@@ -449,7 +471,7 @@ function Out({ info }: { info: Info }) {
       )}
       <p className="small muted">Your past results are safe. Come back now and you start from today; the days you missed are not added.</p>
       <button className="btn btn-accent btn-block" disabled={busy} onClick={back}>
-        {busy ? 'Please wait…' : info.ultimate ? 'Re-enter free' : `Re-enter · ${naira(cost)} (${naira(info.prices.reentry_per_subject)} per subject)`}
+        {busy ? 'Please wait…' : info.ultimate || info.admin ? 'Re-enter free' : `Re-enter · ${naira(cost)} (${naira(info.prices.reentry_per_subject)} per subject)`}
       </button>
       {!info.member && !info.ultimate && (
         <p className="small">Need more structure than daily practice? <a className="gold-link" href="https://techmedng.com/utme-2027" target="_blank" rel="noopener">TECHMED classes</a> teach every topic live.</p>
@@ -466,4 +488,37 @@ function Finished({ info }: { info: Info }) {
       <p>{info.counter.still_in} students made it to Day 100. You are one of them. Go and write that exam.</p>
     </section>
   );
+}
+
+/** The attempt for this set already on the phone, if any (newest first). */
+async function localAttempt(assessmentId: string) {
+  const list = await db.attempts.where('status').equals('in_progress').toArray();
+  return list.filter((a) => a.assessment_id === assessmentId).sort((a, b) => b.updated_at - a.updated_at)[0];
+}
+
+/**
+ * Save today's set on the phone while there is data, so it can be answered later without data (on the bus, with
+ * the data off at night). Answers stay on the phone and are sent automatically as soon as there is a connection.
+ * Daily sets are untimed, so saving early costs nothing. The set counts when the server receives it, so the
+ * student is told to reconnect before 11:59 pm.
+ */
+function SaveOffline({ d, onSaved }: { d: Day; onSaved: () => void }) {
+  const [saved, setSaved] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (d.assessment_id) localAttempt(d.assessment_id).then((a) => setSaved(!!a)); }, [d.assessment_id]);
+  if (saved === null || !d.assessment_id) return null;
+  if (saved) return <p className="small muted op-offline-ok"><IcCheck aria-hidden="true" className="op-inline-ic" /> Saved on this phone: you can answer it without data. Connect before 11:59 pm so it is sent in time.</p>;
+  const save = async () => {
+    setBusy(true);
+    try {
+      await startAssessment(d.assessment_id!, `Operation 100 · Day ${d.day_no}`);
+      const paper = await db.papers.get(d.assessment_id!);           // diagrams: the service worker keeps them
+      const imgs = [...new Set((paper?.questions ?? []).map((q) => q.media_url).filter((u): u is string => !!u && u.startsWith('/qimg/')))];
+      await Promise.all(imgs.map((u) => fetch(u).catch(() => null)));
+      await import('../../lib/render').then((m) => m.warmMath()).catch(() => {}); // maths fonts for offline
+      setSaved(true); onSaved();
+      toast('Saved. You can answer today’s set without data.');
+    } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
+  };
+  return <button className="btn btn-ghost btn-block" disabled={busy || !navigator.onLine} onClick={save}>{busy ? 'Saving…' : 'Save for offline (answer without data)'}</button>;
 }

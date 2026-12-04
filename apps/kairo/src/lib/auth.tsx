@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { cbt, supabase } from './supabase';
+import { cbt, supabase, authStorageKey } from './supabase';
+import { sharedSessionStorage } from './sharedSession';
+import { clearCachedScreens } from './cache';
 import { track } from './analytics';
 import type { SubjectCode } from './types';
 
@@ -28,11 +30,27 @@ async function subjectMap() {
 const PROFILE_KEY = 'kairo-profile';
 const cachedProfile = (): Profile | null => { try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch { return null; } };
 
+/**
+ * The session saved on this phone, read straight from storage with no network. supabase.auth.getSession() waits
+ * for a token refresh when the saved token has expired, and on a weak connection that wait kept the whole app on a
+ * blank spinner. A returning student now sees their screens at once; the refresh happens in the background and
+ * every request waits for it (supabase-js does that itself). If the refresh fails for good, SIGNED_OUT follows.
+ */
+function storedSession(): Session | null {
+  try {
+    const s = JSON.parse(sharedSessionStorage.getItem(authStorageKey) || 'null') as Session | null;
+    return s?.access_token && s.refresh_token && s.user?.id ? s : null;
+  } catch { return null; }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(cachedProfile);
+  const [session, setSession] = useState<Session | null>(storedSession);
+  const [profile, setProfile] = useState<Profile | null>(() => {
+    const p = cachedProfile(), s = storedSession();
+    return p && s && p.id === s.user.id ? p : null; // never show another account's cached profile
+  });
   const [codes, setCodes] = useState<SubjectCode[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !storedSession());
   const [recovery, setRecovery] = useState(false);
 
   const loadProfile = async (s: Session | null) => {
@@ -41,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const name = (s.user.user_metadata?.full_name || s.user.user_metadata?.name || '') as string;
       const { data, error } = await cbt().rpc('ensure_profile', { p_full_name: name || null });
       if (error) throw error;
+      if (!data) return; // never replace the saved profile with nothing
       const p = data as Profile;
       setProfile(p);
       try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch { /* ignore */ }
@@ -60,24 +79,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    let lastUid: string | undefined;
+    let lastUid: string | undefined = storedSession()?.user.id;
+    // Nothing saved (first visit, signed out) normally answers at once; never leave the spinner up past 8 s.
+    const giveUp = setTimeout(() => setLoading(false), 8000);
     supabase.auth.getSession().then(async ({ data }) => {
       lastUid = data.session?.user.id;
       noteGuest(data.session);
       setSession(data.session);
       setLoading(false);
       loadProfile(data.session);
-    });
+    }).catch(() => setLoading(false)).finally(() => clearTimeout(giveUp));
     const { data: sub } = supabase.auth.onAuthStateChange((evt, s) => {
       noteGuest(s);
       setSession(s);
       if (evt === 'PASSWORD_RECOVERY') setRecovery(true); // came back from a "reset password" email
+      if (evt === 'SIGNED_OUT') { clearCachedScreens(); try { localStorage.removeItem(PROFILE_KEY); } catch { /* ignore */ } }
       if (evt === 'SIGNED_IN' || evt === 'SIGNED_OUT') loadProfile(s);
       // A real sign-in (not a token refresh or the same user coming back to the tab), never for guests.
       if (evt === 'SIGNED_IN' && s && s.user.id !== lastUid && !s.user.is_anonymous) track('user_login');
       if (evt === 'SIGNED_IN' || evt === 'SIGNED_OUT') lastUid = s?.user.id;
     });
-    return () => sub.subscription.unsubscribe();
+    return () => { clearTimeout(giveUp); sub.subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {

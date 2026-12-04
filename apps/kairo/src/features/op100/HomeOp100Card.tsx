@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCached } from '../../lib/cache';
 import { Link } from 'react-router-dom';
 import { IcNext } from '../../ui/icons';
 import { loadHome, type Home } from './api';
@@ -8,8 +8,7 @@ const UTME = new Date('2027-03-15T00:00:00+01:00').getTime();
 
 /** Home: the UTME countdown and the student's Operation 100 state, one tap from the race. Reads only (op100_home). */
 export function HomeOp100Card() {
-  const [h, setH] = useState<Home | null>(null);
-  useEffect(() => { loadHome().then(setH).catch(() => {}); }, []);
+  const h: Home | null = useCached('op100:home', loadHome).data ?? null;
   const days = Math.max(0, Math.ceil((UTME - Date.now()) / 86400000));
   const me = h?.me;
   const d = h?.today;

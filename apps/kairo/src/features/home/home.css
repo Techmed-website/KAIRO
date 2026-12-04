@@ -147,3 +147,7 @@
 .pred-how summary { cursor: pointer; padding: 2px 0; }
 .pred-subjects { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
 .pred-subjects li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 6px 10px; border-radius: 8px; background: var(--surface-2, rgba(0, 0, 0, .04)); }
+
+/* Staff/admin desk on Home */
+.admin-desk { border: 1px solid var(--accent); }
+.admin-desk h2 { margin: 2px 0 4px; }

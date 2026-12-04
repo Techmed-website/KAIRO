@@ -20,6 +20,8 @@ export type Prices = {
 export type Info = {
   counter: Counter; prices: Prices; mock_dates: string[]; rules_version: string;
   me: Me | null; member: boolean; ultimate: boolean; rules_accepted: boolean;
+  /** KAIRO admin (founder): joins, upgrades and re-enters free, to take part exactly like a student. */
+  admin?: boolean;
 };
 export type Day = {
   day: string; day_no: number; assessment_id: string | null; is_mock: boolean; opens_at: string; deadline: string;

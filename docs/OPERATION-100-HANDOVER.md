@@ -32,3 +32,12 @@ Plan and founder decisions: doc "Operation 100 — UTME 2027 Launch Plan" https:
 - Diamond 4 / Gold 3 / Silver 2 / Bronze 1; each tier sees only its own leaderboard.
 - Registration open until UTME day; joining at or after 10 pm starts the next day.
 - Maths short of new questions is fine (Review fills the gap).
+
+## Speed, offline and admin access (4 Dec 2026)
+- **Why screens went blank:** sign-in waited for a token refresh over the network before showing anything; requests had no time limit; most screens (Operation 100 included) fetched everything fresh on every visit, and Operation 100 ran its two calls one after the other. Server timings were fine (op100_* 45–110 ms average).
+- `lib/auth.tsx`: the saved session and profile are read from storage at once (no network), so a returning student sees the app immediately; the refresh runs in the background. 8 s safety cap on the first-visit spinner.
+- `lib/supabase.ts`: every request has a 15 s limit (Edge Functions/payments 30 s); timeouts read as "offline".
+- `lib/cache.ts`: `useCached` / `cachedFetch` / `readCache` / `writeCache`: last good answer shown at once, per account, refreshed in the background; 20 s overall deadline per screen load (supabase-js keeps retrying a refresh on a dead line). Cleared on sign-out. Used by Op100 (info, today, boards), the Home Op100 card, Home progress / daily quiz / bank count.
+- Op100: "Save for offline" on today's set (not mocks) starts the attempt and stores the paper, diagrams and maths fonts on the phone; opening a saved set works with no data, and answers are sent automatically when back online. A set counts when the server receives it, so students are told to reconnect before 11:59 pm.
+- Admin: migration `20261204150000_cbt_op100_admin_access.sql` (applied): `op100_join_free` lets `cbt.is_admin()` join, upgrade and re-enter free (price_type `admin`); `op100_info.admin`. App skips payment for admins, shows "Founder desk" on /op100, an admin desk on Home (`features/home/AdminDesk.tsx`), and hides referral prompts/review requests for staff. SQL suite 31 (9 checks) passes.
+- Known: suite 30 fails at "the 05:30 job builds today's sets" on the current code, before and after this change (not investigated here).

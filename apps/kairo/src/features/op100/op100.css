@@ -157,3 +157,8 @@
 /* WhatsApp community link */
 .op-community { display: flex; align-items: center; gap: var(--s3); text-decoration: none; color: inherit; }
 .op-community .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+/* Last saved view (offline or slow network) */
+.op .op-stale { margin: 0 0 var(--s3); padding: var(--s2) var(--s3); border-radius: 10px; background: var(--sunken); }
+.op .link-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.op .op-offline-ok { margin-top: var(--s2); }
