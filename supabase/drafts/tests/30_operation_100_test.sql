@@ -440,6 +440,36 @@ do $$ begin perform cbt._op100_enrol('0a100000-0000-0000-0000-0000000000a5', arr
   raise exception 'FAIL: enrolled to start after Day 100';
 exception when sqlstate 'P0001' then raise notice 'ok  no enrolment that would start after Day 100'; end $$;
 
+-- ── Removal notices (push + email, once each) ──
+reset role;
+create temp table nq as select 1 as dummy;
+create or replace function pg_temp.notice(p_user uuid) returns jsonb language sql as $f$
+  select q.j from jsonb_array_elements(cbt.op100_notice_queue()) q(j) where q.j ->> 'user_id' = p_user::text $f$;
+select pg_temp.clock('2026-12-09 00:05+01');
+update cbt.op100_enrolments set status = 'active', removed_on = null, removal_reason = null where user_id = '0a100000-0000-0000-0000-0000000000a8';
+select cbt._op100_remove('0a100000-0000-0000-0000-0000000000a8', 'missed_3_days_in_a_week');
+select pg_temp.check((select count(*) = 1 from cbt.op100_notices where user_id = '0a100000-0000-0000-0000-0000000000a8' and reason = 'missed_3_days_in_a_week'),
+  'a rule removal queues one notice');
+select pg_temp.check((pg_temp.notice('0a100000-0000-0000-0000-0000000000a8') ->> 'excuse_open')::boolean
+                 and (pg_temp.notice('0a100000-0000-0000-0000-0000000000a8') ->> 'push_due')::boolean
+                 and (pg_temp.notice('0a100000-0000-0000-0000-0000000000a8') ->> 'reentry_price')::int = (pg_temp.notice('0a100000-0000-0000-0000-0000000000a8') ->> 'subjects')::int * 1000,
+  'the queue offers the excuse and prices re-entry per subject');
+select cbt.op100_notice_done((select id from cbt.op100_notices where user_id = '0a100000-0000-0000-0000-0000000000a8'), 'push');
+select pg_temp.check(coalesce(not (pg_temp.notice('0a100000-0000-0000-0000-0000000000a8') ->> 'push_due')::boolean, true), 'a push already sent is not due again');
+select pg_temp.clock('2026-12-10 01:00+01');
+select pg_temp.check(not (pg_temp.notice('0a100000-0000-0000-0000-0000000000a8') ->> 'excuse_open')::boolean or pg_temp.notice('0a100000-0000-0000-0000-0000000000a8') is null,
+  'a notice sent after the removal day no longer offers the excuse');
+select pg_temp.clock('2026-12-09 00:05+01');
+select cbt._op100_remove('0a100000-0000-0000-0000-0000000000b1', 'excuse_limit_reached', 'withdrawn');
+select pg_temp.check(not exists (select 1 from cbt.op100_notices where reason = 'excuse_limit_reached'), 'only the two rule removals send a notice');
+update cbt.op100_enrolments set status = 'active', removed_on = null, removal_reason = null where user_id = '0a100000-0000-0000-0000-0000000000a8';
+select pg_temp.check(pg_temp.notice('0a100000-0000-0000-0000-0000000000a8') is null, 'a reinstated student gets no notice');
+select pg_temp.clock('');
+select pg_temp.as_user('0a100000-0000-0000-0000-0000000000b1');
+do $$ begin perform cbt.op100_notice_queue(); raise exception 'FAIL: student read the notice queue';
+exception when insufficient_privilege then raise notice 'ok  students cannot read the notice queue'; end $$;
+reset role;
+
 -- ── Anonymous role cannot call anything ──
 reset role; set role anon;
 do $$ begin perform cbt.op100_info(); raise exception 'FAIL: anon called op100_info';
