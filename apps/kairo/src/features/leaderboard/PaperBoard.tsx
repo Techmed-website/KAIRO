@@ -5,13 +5,14 @@ import { Spinner } from '../../ui/components';
 import { BoardList, subjectLine, time } from './BoardList';
 import { loadPaperBoard, NOT_RANKED, scopeLabel, type PaperBoard as Board } from './paper';
 import './leaderboard.css';
+import { cachedFetch, readCache } from '../../lib/cache';
 
 /** Leaderboard for the paper behind one attempt: the student's rank, a podium and everyone's subject-by-subject scores. */
 export default function PaperBoard() {
   const { id = '' } = useParams();
-  const [b, setB] = useState<Board | null>(null);
+  const [b, setB] = useState<Board | null>(() => readCache<Board>(`paperboard:${id}`)?.value ?? null);
   const [err, setErr] = useState('');
-  useEffect(() => { loadPaperBoard(id, 100).then(setB).catch((e) => setErr(friendlyError(e))); }, [id]);
+  useEffect(() => { cachedFetch(`paperboard:${id}`, () => loadPaperBoard(id, 100)).then(setB).catch((e) => { if (!readCache(`paperboard:${id}`)) setErr(friendlyError(e)); }); }, [id]);
 
   if (err) return <div className="page"><p className="card error">{err}</p></div>;
   if (!b) return <Spinner label="Ranking" />;

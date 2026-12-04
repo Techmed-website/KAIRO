@@ -5,6 +5,7 @@ import { track } from '../lib/analytics';
 import { Banner } from './Banner';
 import { Celebrations } from '../features/progress/Xp';
 import { RefPrompts } from '../features/referrals/RefPrompts';
+import { useIsStaff } from '../features/home/AdminDesk';
 import { IcBook, IcHome, IcTarget, IcTrophy, IcUser } from '../ui/icons';
 
 /** Always visible to a guest (except on the result, which already shows the form). */
@@ -27,11 +28,12 @@ function GuestBar() {
 }
 
 export function Shell() {
+  const staff = useIsStaff();
   return (
     <>
       <Banner />
       <GuestBar />
-      <RefPrompts />
+      {!staff && <RefPrompts />}
       <main><Outlet /></main>
       <Celebrations />
       <nav className="nav" aria-label="Main">

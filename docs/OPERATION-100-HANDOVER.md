@@ -32,3 +32,42 @@ Plan and founder decisions: doc "Operation 100 — UTME 2027 Launch Plan" https:
 - Diamond 4 / Gold 3 / Silver 2 / Bronze 1; each tier sees only its own leaderboard.
 - Registration open until UTME day; joining at or after 10 pm starts the next day.
 - Maths short of new questions is fine (Review fills the gap).
+
+## Speed, offline and admin access (4 Dec 2026)
+- **Why screens went blank:** sign-in waited for a token refresh over the network before showing anything; requests had no time limit; most screens (Operation 100 included) fetched everything fresh on every visit, and Operation 100 ran its two calls one after the other. Server timings were fine (op100_* 45–110 ms average).
+- `lib/auth.tsx`: the saved session and profile are read from storage at once (no network), so a returning student sees the app immediately; the refresh runs in the background. 8 s safety cap on the first-visit spinner.
+- `lib/supabase.ts`: every request has a 15 s limit (Edge Functions/payments 30 s); timeouts read as "offline".
+- `lib/cache.ts`: `useCached` / `cachedFetch` / `readCache` / `writeCache`: last good answer shown at once, per account, refreshed in the background; 20 s overall deadline per screen load (supabase-js keeps retrying a refresh on a dead line). Cleared on sign-out. Used by Op100 (info, today, boards), the Home Op100 card, Home progress / daily quiz / bank count.
+- Op100: "Save for offline" on today's set (not mocks) starts the attempt and stores the paper, diagrams and maths fonts on the phone; opening a saved set works with no data, and answers are sent automatically when back online. A set counts when the server receives it, so students are told to reconnect before 11:59 pm.
+- Admin: migration `20261204150000_cbt_op100_admin_access.sql` (applied): `op100_join_free` lets `cbt.is_admin()` join, upgrade and re-enter free (price_type `admin`); `op100_info.admin`. App skips payment for admins, shows "Founder desk" on /op100, an admin desk on Home (`features/home/AdminDesk.tsx`), and hides referral prompts/review requests for staff. SQL suite 31 (9 checks) passes.
+- Known: suite 30 fails at "the 05:30 job builds today's sets" on the current code, before and after this change (not investigated here).
+
+## Admins off the boards, faster heavy screens (4 Dec 2026, second pass)
+- **Admins hidden from every student-facing board:** migration `20261204170000_cbt_hide_admins_from_boards.sql` (applied). `cbt._board_hidden(uuid)` = profile role is admin. Applied to quiz boards (`leaderboard`, `public_leaderboard`, `quiz_page`, `_my_quiz`), the Ranks tab (`board`, `_xp_board`, `_best_week_rank`), giveaway mocks (`_event_ranked`), and Operation 100 (`op100_leaderboard`, `op100_spotlight`, `_op100_counter`). Admin rows are left out of the ranking, so students' ranks are unaffected. Several of these functions had drifted from their repo copies, so the migration edits each live definition in place and stops with an error if an edit can't find its spot. Running it again is harmless. SQL suite 32 (8 checks) passes.
+- **Server speed:** migration `20261204180000_cbt_speed_heavy_screens.sql` (applied).
+  - New index `attempt_answers_question_idx`.
+  - Saved copies in `cbt.cached_json` for `catalog`, `bank_count` and the community stats behind `my_analysis`. They're used while under 2 hours old; otherwise the function builds live.
+  - `cbt.xp_week_best` stores everyone's best weekly XP rank, used by `my_progress`.
+  - `refresh_cached_json()` rebuilds all of these and runs every 30 minutes (cron `kairo-refresh-cached`).
+  - `attempt_analysis` now uses indexed per-question lookups.
+  - Warm timings, before → after:
+
+    | Function | Before | After |
+    |---|---|---|
+    | `attempt_analysis` | 165 ms | 3–6 ms |
+    | `my_analysis` | 245 ms | 45 ms |
+    | `_best_week_rank` | 218 ms | 2 ms |
+    | `catalog` | 22 ms | 11 ms |
+    | `bank_count` | 9 ms | 2 ms |
+
+  - SQL suite 33 (13 checks) compares the new results with the old functions and passes.
+- **App:** these screens now show their saved copy first and refresh in the background (`lib/cache.ts`, `rpcData` helper):
+  - Today panel (reviews due, predicted score)
+  - Performance (analysis, results, topic stats)
+  - History
+  - Profile
+  - Each quiz page
+  - Each paper leaderboard
+  - Study planner
+  - Home referral and recap cards
+  - The catalog (`lib/catalog.ts`)

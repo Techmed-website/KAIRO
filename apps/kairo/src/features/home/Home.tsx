@@ -17,7 +17,9 @@ import { PushPrompt } from '../../app/PushPrompt';
 import { takeReturn } from '../daily/returnTo';
 import { loadProgress, type Progress } from '../progress/progress';
 import { cbt } from '../../lib/supabase';
+import { readCache, withDeadline, writeCache } from '../../lib/cache';
 import { DailyCard } from './DailyCard';
+import { AdminDesk, useIsStaff } from './AdminDesk';
 import { Snapshot } from './Snapshot';
 import { PractiseSheet } from './PractiseSheet';
 import { PlannerCard } from './PlannerCard';
@@ -32,25 +34,29 @@ type Ic = ComponentType<SVGProps<SVGSVGElement>>;
 export default function Home() {
   const { profile, subjectCodes } = useAuth();
   const nav = useNavigate();
+  const staff = useIsStaff();
   useEffect(() => { const r = takeReturn(); if (r) nav(r, { replace: true }); }, [nav]);
 
-  const [prog, setProg] = useState<Progress | null | undefined>(undefined);
-  const [quiz, setQuiz] = useState<HomeQuiz | null | undefined>(undefined);
+  // Last saved copies first (instant, and offline), then the fresh ones replace them.
+  const [prog, setProg] = useState<Progress | null | undefined>(() => readCache<Progress>('home:progress')?.value);
+  const [quiz, setQuiz] = useState<HomeQuiz | null | undefined>(() => readCache<HomeQuiz | null>('home:quiz')?.value);
   const [quizFailed, setQuizFailed] = useState(false);
-  const [bank, setBank] = useState<{ total?: number; by_subject?: Record<string, number> } | null>(null);
+  const [bank, setBank] = useState<{ total?: number; by_subject?: Record<string, number> } | null>(() => readCache<{ total?: number; by_subject?: Record<string, number> }>('home:bank')?.value ?? null);
   const [active, setActive] = useState<LocalAttempt | undefined>();
   const [target, setTarget] = useState<number | undefined>();
   const [sheet, setSheet] = useState(false);
 
   const loadQuiz = useCallback(() => {
-    setQuizFailed(false); setQuiz(undefined);
-    homeToday().then(setQuiz).catch(() => setQuizFailed(true));
+    setQuizFailed(false);
+    withDeadline(homeToday()).then((q) => { setQuiz(q); writeCache('home:quiz', q); })
+      .catch(() => { if (!readCache('home:quiz')) setQuizFailed(true); });
   }, []);
 
   useEffect(() => {
     loadQuiz();
-    loadProgress().then(setProg).catch(() => setProg(null));
-    cbt().rpc('bank_count').then(({ data }) => setBank((data as typeof bank) ?? null), () => {});
+    withDeadline(loadProgress()).then((p) => { if (p) { setProg(p); writeCache('home:progress', { ...p, new: [], gained: undefined }); } else setProg((x) => x ?? null); })
+      .catch(() => setProg((x) => x ?? null));
+    cbt().rpc('bank_count').then(({ data, error }) => { if (!error && data) { setBank(data as typeof bank); writeCache('home:bank', data); } }, () => {});
     activeAttempt().then(setActive);
     kvGet<number>('target').then(setTarget);
   }, [loadQuiz]);
@@ -101,6 +107,7 @@ export default function Home() {
 
       <div className="home-grid">
         <div className="home-main">
+          <AdminDesk />
           <HomeOp100Card />
           {!navigator.onLine && (
             <Link to="/practice/offline" className="card card-link continue"><div className="grow"><p className="eyebrow">You are offline</p><h3>Practise with your downloaded packs</h3></div><IcNext /></Link>
@@ -117,7 +124,7 @@ export default function Home() {
           )}
 
           <HomeRecapCard />
-          <HomeVoice />
+          {!staff && <HomeVoice />}
 
           <div className="o-daily"><DailyCard q={quiz} failed={quizFailed} onRetry={loadQuiz} streak={st?.current ?? null} onPractise={() => setSheet(true)} /></div>
 
@@ -156,7 +163,7 @@ export default function Home() {
 
         <aside className="home-side" aria-label="Your day">
           <div className="o-snap"><Snapshot prog={prog} /></div>
-          <div className="o-ref"><HomeRefCard /></div>
+          {!staff && <div className="o-ref"><HomeRefCard /></div>}
           <div className="o-push"><PushPrompt where="home" /></div>
           <div className="o-planner"><PlannerCard /></div>
           <div className="o-today"><Today /></div>

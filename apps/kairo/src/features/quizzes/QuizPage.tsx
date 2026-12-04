@@ -5,13 +5,16 @@ import { toast } from '../../ui/components';
 import { IcShare } from '../../ui/icons';
 import { day, loadQuiz, mins, mmss, quizState, split } from './data';
 import './quizzes.css';
+import { cachedFetch, readCache } from '../../lib/cache';
 
 /** One quiz inside KAIRO: what it is, your result and rank, the full leaderboard, and Start / Continue / Retake. */
 export default function QuizPage() {
   const { id = '' } = useParams();
-  const [q, setQ] = useState<Awaited<ReturnType<typeof loadQuiz>> | undefined>(undefined);
+  const [q, setQ] = useState<Awaited<ReturnType<typeof loadQuiz>> | undefined>(() => readCache<Awaited<ReturnType<typeof loadQuiz>>>(`quiz:${id}`)?.value);
   const [err, setErr] = useState('');
-  useEffect(() => { loadQuiz(id).then(setQ).catch((e) => { setErr(friendlyError(e)); setQ(null); }); }, [id]);
+  useEffect(() => {
+    cachedFetch(`quiz:${id}`, () => loadQuiz(id)).then(setQ).catch((e) => { setErr(friendlyError(e)); setQ((x) => x ?? null); });
+  }, [id]);
 
   if (q === undefined) return <div className="page"><div className="skeleton" style={{ height: 260 }} /></div>;
   if (!q) return <div className="page stack"><p className="card error">{err || 'This quiz is not available.'}</p><Link className="btn btn-block" to="/quizzes">All quizzes</Link></div>;

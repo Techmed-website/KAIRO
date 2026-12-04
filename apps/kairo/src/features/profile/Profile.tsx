@@ -18,15 +18,19 @@ import { XpCard } from '../progress/Xp';
 import { disablePush, enablePush, pushOptedIn, pushPermission } from '../../lib/push';
 import { initials } from '../home/data';
 import './profile.css';
+import { readCache, withDeadline, writeCache } from '../../lib/cache';
 
 /** The student's KAIRO identity: who they are, their level, four honest numbers, recent achievements, then settings. */
 export default function Profile() {
   const { profile, session } = useAuth();
   const nav = useNavigate();
   const [pending, setPending] = useState(0);
-  const [prog, setProg] = useState<Progress | null | undefined>(undefined);
+  const [prog, setProg] = useState<Progress | null | undefined>(() => readCache<Progress>('home:progress')?.value);
   useEffect(() => { db.outbox.count().then(setPending); }, []);
-  useEffect(() => { loadProgress().then(setProg).catch(() => setProg(null)); }, []);
+  useEffect(() => {
+    withDeadline(loadProgress()).then((p) => { if (p) { setProg(p); writeCache('home:progress', { ...p, new: [], gained: undefined }); } else setProg((x) => x ?? null); })
+      .catch(() => setProg((x) => x ?? null));
+  }, []);
   // Links like /profile#reminders (the bell on Home) land on that row once it has rendered.
   const { hash } = useLocation();
   useEffect(() => {
