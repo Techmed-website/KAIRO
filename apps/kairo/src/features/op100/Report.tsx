@@ -6,6 +6,7 @@ import type { SubjectCode } from '../../lib/types';
 import { IcBack, IcBook, IcCheckCircle } from '../../ui/icons';
 import { SUBJECT_ICONS } from '../../ui/subjectIcons';
 import { loadReport, shortDate, type Report as R } from './api';
+import { ShareDay } from './ShareDay';
 import './op100.css';
 
 const band = (pct: number) => (pct >= 70 ? 'good' : pct >= 50 ? 'mid' : 'low');
@@ -41,7 +42,9 @@ export default function Report() {
         </p>
       </header>
 
-      <Link className="btn btn-primary btn-lg btn-block" to={`/review/${r.attempt_id}`}><IcBook aria-hidden="true" /> See every question explained</Link>
+      {d.completed && <ShareDay day={d.day} report={r} />}
+
+      <Link className={`btn ${d.completed ? '' : 'btn-primary '}btn-lg btn-block`} to={`/review/${r.attempt_id}`}><IcBook aria-hidden="true" /> See every question explained</Link>
 
       <section className="card op-step" aria-labelledby="h-subj">
         <h2 id="h-subj">By subject</h2>
@@ -96,7 +99,8 @@ export default function Report() {
         </section>
       )}
 
-      <Link className="btn btn-block" to="/op100">Back to Operation 100</Link>
+      <Link className="btn btn-block" to="/op100#days">All your days</Link>
+      <Link className="btn btn-ghost btn-block" to="/op100">Back to Operation 100</Link>
     </div>
   );
 }

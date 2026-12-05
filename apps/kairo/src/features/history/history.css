@@ -1,0 +1,12 @@
+/* Your results: summary strip and the Home "Recent results" card */
+.hist-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); text-align: center; }
+.hist-stats b { display: block; font-size: var(--fs-lg); color: var(--heading); }
+.hist-stats span { font-size: var(--fs-xs); color: var(--text-muted); }
+.hres { display: grid; gap: var(--s2); }
+.hres-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.hres-list a { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0; color: inherit; text-decoration: none; border-bottom: 1px solid var(--border); }
+.hres-list li:last-child a { border-bottom: 0; }
+.hres-list .grow { display: grid; gap: 2px; min-width: 0; }
+.hres-list .grow b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hres-pct { font-weight: var(--fw-bold); color: var(--heading); min-width: 3.2em; text-align: right; }
+.hres-pct.good { color: var(--correct); } .hres-pct.low { color: var(--wrong); }

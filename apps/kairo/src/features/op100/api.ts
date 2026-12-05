@@ -54,6 +54,21 @@ export type Home = { me: Me | null; counter: Counter; today?: { day_no: number; 
   catch_up?: number; streak?: number };
 /** Read-only summary for the Home card: never builds sets. */
 export const loadHome = () => rpc<Home>('op100_home');
+export type MyDay = { day: string; day_no: number; is_mock: boolean; completed: boolean; on_time: boolean;
+  score: number | null; total: number | null; attempt_id: string | null; excuse: Day['excuse']; voided: boolean };
+/** The student's whole race, newest first (days not opened included, so misses show). */
+export const loadMyDays = () => rpc<MyDay[]>('op100_my_days');
+/** From Day 2 every daily set has a fixed 60-minute clock (mock days keep the JAMB clock). */
+export const TIMED_FROM = '2026-12-06';
+export const SET_MINUTES = 60;
+const RACE_START = '2026-12-05';
+/** "Operation 100 · Day 3" → '2026-12-07' (null for any other title). */
+export function dayFromTitle(title?: string | null): string | null {
+  const m = /^Operation 100 · Day (\d+)/.exec(title ?? '');
+  if (!m) return null;
+  const d = new Date(`${RACE_START}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + Number(m[1]) - 1);
+  return d.toISOString().slice(0, 10);
+}
 export const loadReport = (day: string) => rpc<Report>('op100_day_report', { p_day: day });
 export const loadBoard = (kind: 'today' | 'overall' | 'streak') =>
   rpc<{ tier: Tier; kind: string; rows: BoardRow[] }>('op100_leaderboard', { p_kind: kind, p_limit: 20 });
@@ -93,7 +108,7 @@ export const COMMUNITY_URL = 'https://chat.whatsapp.com/Id6KRQArotg7gD9hBPokBf';
 
 /** The rules, in the order students tick them. Ids must match cbt.op100_accept_rules. */
 export const RULES: { id: string; title: string; text: string }[] = [
-  { id: 'daily', title: '100 questions every day', text: 'Every day from Day 1 (Sat 5 Dec) to Day 100 (Sun 14 Mar), my set opens at 6:00 am. It counts only when I answer every question and submit by 11:59 pm.' },
+  { id: 'daily', title: '100 questions every day', text: 'Every day from Day 1 (Sat 5 Dec) to Day 100 (Sun 14 Mar), my set opens at 6:00 am. From Day 2 each set has a fixed 60-minute clock that starts when I tap Start. It counts only when I answer every question within the hour and submit by 11:59 pm. If time runs out with blanks, it does not count and I open it again.' },
   { id: 'misses', title: 'Two misses a week, at most', text: 'A set not finished on its day is a miss, even if I catch up later. The 3rd miss in a week (Monday to Sunday) removes me automatically.' },
   { id: 'catchup', title: 'Catch up by Sunday night', text: 'Missed sets stay open until Sunday 11:59 pm of that week. With missed days, Sunday can mean 200 to 300 questions.' },
   { id: 'removal', title: 'Removal is automatic, without warning', text: 'If I break the rules, KAIRO removes me from the race. Nobody sends a warning first.' },

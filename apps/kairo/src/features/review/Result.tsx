@@ -23,6 +23,8 @@ import { loadReview, type ReviewData } from './data';
 import { loadProgress, type Progress } from '../progress/progress';
 import { analysisLines, topicResults, useAttemptAnalysis, weakestTopic } from './AttemptInsights';
 import { ResultVoice } from '../voice/Voice';
+import { ShareDay } from '../op100/ShareDay';
+import { dayFromTitle } from '../op100/api';
 import './review.css';
 
 export default function Result() {
@@ -135,6 +137,7 @@ export default function Result() {
             <span className="small muted">{answered < total ? 'Open the set again from Operation 100 and finish it.' : 'See your weak topics, the week and the leaderboard.'}</span></div>
         </Link>
       )}
+      {d.title?.startsWith('Operation 100') && answered === total && sync === 'synced' && dayFromTitle(d.title) && <ShareDay day={dayFromTitle(d.title)!} />}
 
       {/* 1. How did I do? */}
       <section className={`r-hero band-${msg.band}`} aria-labelledby="r-h">
