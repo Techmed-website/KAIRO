@@ -177,15 +177,24 @@ export default function CbtScreen() {
   useEffect(() => {
     if (remaining == null || !att || att.status !== 'in_progress') return;
     const limit = att.time_limit_sec ?? Infinity;
-    for (const mark of [300, 60]) {
+    // Long papers (Operation 100's hour, mocks) get more warnings, each with what is still blank and the pace needed.
+    const marks = limit >= 1800 ? [60, 120, 300, 600, 900, 1800] : [60, 300]; // smallest first: the nearest mark wins
+    for (const mark of marks) {
       // Only warn for marks well inside the paper's length (a 5-minute quiz does not open with "5 minutes left").
       if (mark < limit * 0.9 && remaining <= mark && remaining > 0 && !warned.current.has(mark)) {
-        warned.current.add(mark);
-        toast(mark === 300 ? '5 minutes left. Check your flagged questions.' : '1 minute left.');
+        // Opening a paper late (resume) only shows the nearest warning, not every one already passed.
+        marks.filter((m) => m >= mark).forEach((m) => warned.current.add(m));
+        const blank = qs.filter((x) => !att.answers[x.id]?.selected).length;
+        const mins = Math.round(mark / 60);
+        const left = mark >= 60 ? `${mins} minute${mins > 1 ? 's' : ''} left` : `${mark} seconds left`;
+        const pace = blank > 0 && mark >= 300 ? ` · ${blank} unanswered: about ${Math.max(1, Math.round(mark / blank))} s each` : blank > 0 ? ` · ${blank} unanswered` : '';
+        toast(blank === 0 ? `${left}. All answered: check your flagged ones and submit.` : `⏰ ${left}${pace}. ${mark <= 300 ? 'Move fast.' : 'Keep moving.'}`);
+        try { if (mark <= 300) navigator.vibrate?.(mark <= 60 ? [200, 100, 200, 100, 200] : [200, 100, 200]); } catch { /* not supported */ }
+        break;
       }
     }
     if (remaining <= 0) submit(true);
-  }, [remaining, att, submit]);
+  }, [remaining, att, submit, qs]);
 
   // JAMB keyboard shortcuts: A–E select, N next, P previous, S submit, R review/palette, F flag.
   useEffect(() => {

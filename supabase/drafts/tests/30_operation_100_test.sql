@@ -89,6 +89,12 @@ begin
   update cbt.assessments set opens_at = now() - interval '1 minute' where id = v_a;   -- real clock is before the race
   perform pg_temp.as_user(p_user);
   perform cbt.start_attempt(v_t, v_a, 'test', null);
+  -- timed sets (60 min since 20261205230000) measure time on the server: start the clock p_dur seconds ago
+  execute 'reset role';
+  update cbt.attempts set started_at = now() - make_interval(secs => p_dur),
+         deadline_at = case when deadline_at is null then null else now() - make_interval(secs => p_dur) + (deadline_at - started_at) end
+  where id = v_t;
+  perform pg_temp.as_user(p_user);
   v := cbt.submit_attempt(jsonb_build_object('id', v_t, 'origin', 'online', 'duration_sec', p_dur, 'answers',
          (select jsonb_agg(jsonb_build_object('question_id', q ->> 'id', 'selected', p_sel))
           from (select q from jsonb_array_elements(cbt.get_paper(v_a) -> 'questions') q offset p_skip) z)));
