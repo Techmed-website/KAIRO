@@ -11,9 +11,10 @@ import { SUBJECT_ICONS } from '../../ui/subjectIcons';
 import { Sheet, Tabs, toast } from '../../ui/components';
 import { IcBack, IcCheck, IcCheckCircle, IcFlame, IcLock, IcTrophy, IcX } from '../../ui/icons';
 import {
-  acceptRules, checkout, COMMUNITY_URL, joinFree, loadBoard, loadInfo, loadToday, naira, REASONS, REMOVAL_TEXT, requestExcuse, RULES,
+  acceptRules, checkout, COMMUNITY_URL, joinFree, loadBoard, loadInfo, loadMyDays, loadToday, naira, SET_MINUTES, TIMED_FROM, REASONS, REMOVAL_TEXT, requestExcuse, RULES,
   shortDate, TIER_LABEL, tierFor, timeLagos, type BoardRow, type Day, type Info, type Tier, type Today,
 } from './api';
+import { ShareDay } from './ShareDay';
 import './op100.css';
 
 const ALL = ['ENG', 'MTH', 'PHY', 'CHM', 'BIO'];
@@ -307,6 +308,7 @@ function Race({ info, t, onChange }: { info: Info; t: Today; onChange: () => voi
         </div>
       </section>
 
+      <MyDays />
       <Board tier={me.tier} />
       <ExcuseSheet open={excuse} onClose={() => setExcuse(false)} onSent={onChange} />
       <UpgradeSheet open={upgrade} onClose={() => setUpgrade(false)} info={info} />
@@ -333,13 +335,17 @@ function TodayCard({ d, onOpen, onChange }: { d: Day; onOpen: (d: Day) => void; 
       {tag}
       <h2 className="num">{d.score}/{d.total} <span className="op-tick"><IcCheckCircle aria-hidden="true" />{d.on_time ? 'Done on time' : 'Caught up'}</span></h2>
       <p className="small muted">{d.on_time ? 'One more day in the race. Tomorrow’s set opens at 6:00 am.' : 'Cleared, but counted as a miss.'}</p>
-      <Link className="btn btn-primary btn-block" to={`/op100/day/${d.day}`}>See your report</Link>
+      <ShareDay day={d.day} />
+      <Link className="btn btn-block" to={`/op100/day/${d.day}`}>See your report</Link>
     </section>
   );
   return (
     <section className="card op-today">
       {tag}
-      <h2 className="num">{d.total ?? 100} questions</h2>
+      <h2 className="num">{d.total ?? 100} questions{!d.is_mock && d.day >= TIMED_FROM ? ` · ${SET_MINUTES} minutes` : ''}</h2>
+      {!d.is_mock && d.day >= TIMED_FROM && !d.completed && (
+        <p className="op-timer-note small"><b>The clock starts when you tap Start</b> and does not stop. Answer all {d.total ?? 100} within {SET_MINUTES} minutes or the set does not count.</p>
+      )}
       <p className="small muted">
         {d.excuse === 'pending' ? 'Excuse sent, waiting for approval. '
           : locked ? `Opens at ${timeLagos(d.opens_at)}. `
@@ -350,6 +356,47 @@ function TodayCard({ d, onOpen, onChange }: { d: Day; onOpen: (d: Day) => void; 
         {locked ? <><IcLock aria-hidden="true" /> Opens {timeLagos(d.opens_at)}</> : d.in_progress_attempt ? `Continue Day ${d.day_no}` : `Start Day ${d.day_no}`}
       </button>
       {!locked && !d.is_mock && <SaveOffline d={d} onSaved={onChange} />}
+    </section>
+  );
+}
+
+/** Every race day so far, newest first: score, on time or missed, the report and a share button. */
+function MyDays() {
+  const q = useCached('op100:mydays', loadMyDays);
+  const [all, setAll] = useState(false);
+  const rows = q.data ?? null;
+  useEffect(() => {
+    if (rows && location.hash === '#days') document.getElementById('days')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [rows]);
+  if (!rows) return q.error ? null : <div className="skeleton" style={{ height: 120 }} />;
+  if (!rows.length) return null;
+  const shown = all ? rows : rows.slice(0, 7);
+  const done = rows.filter((r) => r.completed);
+  const avg = done.length ? Math.round(done.reduce((a, r) => a + (100 * (r.score ?? 0)) / (r.total || 100), 0) / done.length) : null;
+  const best = done.reduce((a, r) => Math.max(a, r.score ?? 0), 0);
+  return (
+    <section className="card op-step" id="days" aria-labelledby="h-days">
+      <div className="row-between"><h2 id="h-days">Your days</h2>
+        <span className="small muted num">{done.length} done{avg != null ? ` · avg ${avg}% · best ${best}` : ''}</span></div>
+      <ul className="op-days">
+        {shown.map((r) => {
+          const state = r.voided ? 'Voided' : r.on_time ? 'On time' : r.completed ? 'Caught up' : r.excuse === 'approved' ? 'Excused'
+            : r.excuse === 'pending' ? 'Excuse pending' : r.day === todayLagos() ? 'Today' : 'Missed';
+          const cls = r.on_time ? 'ok' : r.completed ? 'late' : r.excuse === 'approved' ? 'exc' : r.day === todayLagos() ? '' : 'miss';
+          return (
+            <li key={r.day} className="op-day-row">
+              <span className={`op-dot ${cls}`} aria-hidden="true">{cls === 'ok' ? <IcCheck /> : cls === 'miss' ? <IcX /> : null}</span>
+              <Link className="grow" to={`/op100/day/${r.day}`}>
+                <b>Day {r.day_no}{r.is_mock ? ' · Mock' : ''}</b>
+                <span className="small muted num">{shortDate(r.day)} · {state}</span>
+              </Link>
+              {r.completed && <b className="num">{r.score}/{r.total}</b>}
+              {r.completed && <ShareDay day={r.day} compact />}
+            </li>
+          );
+        })}
+      </ul>
+      {rows.length > 7 && <button className="btn btn-ghost btn-sm btn-block" onClick={() => setAll((x) => !x)}>{all ? 'Show fewer' : `Show all ${rows.length} days`}</button>}
     </section>
   );
 }

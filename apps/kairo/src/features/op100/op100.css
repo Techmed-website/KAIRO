@@ -162,3 +162,16 @@
 .op .op-stale { margin: 0 0 var(--s3); padding: var(--s2) var(--s3); border-radius: 10px; background: var(--sunken); }
 .op .link-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .op .op-offline-ok { margin-top: var(--s2); }
+/* Share to the group (batch 1, 5 Dec) */
+.op-share { display: grid; gap: var(--s2); }
+.op-share .btn svg, .op-day-row .btn svg { width: 18px; height: 18px; }
+.op-today .op-share { margin-top: var(--s3); }
+.op-today .op-share + .btn { margin-top: var(--s2); }
+/* Your days */
+.op-days { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
+.op-day-row { display: flex; align-items: center; gap: var(--s3); padding: var(--s2); border-radius: var(--r-md); background: var(--surface); }
+.op-day-row .op-dot { width: 26px; height: 26px; flex: none; }
+.op-day-row > a { display: grid; gap: 2px; color: inherit; text-decoration: none; min-width: 0; }
+.op-day-row > b { color: var(--heading); }
+/* 60-minute clock note */
+.op-timer-note { background: var(--accent-soft); border-radius: var(--r-sm); padding: var(--s2) var(--s3); margin: var(--s2) 0; }

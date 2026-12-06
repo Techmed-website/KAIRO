@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ComponentType, type SVGProps } f
 import { HomeRefCard } from '../referrals/HomeRefCard';
 import { HomeRecapCard } from '../recap/HomeRecapCard';
 import { HomeOp100Card } from '../op100/HomeOp100Card';
+import { HomeResults } from '../history/HomeResults';
 import { HomeReviews, HomeVoice } from '../voice/Voice';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
@@ -12,7 +13,7 @@ import { subjectName } from '../../lib/subjects';
 import type { LocalAttempt, SubjectCode } from '../../lib/types';
 import { pushPermission } from '../../lib/push';
 import { Logo } from '../../ui/components';
-import { IcArrowRight, IcBell, IcChart, IcClipboard, IcFileText, IcMap, IcNext, IcTarget, IcTrophy } from '../../ui/icons';
+import { IcArrowRight, IcBell, IcChart, IcClipboard, IcFileText, IcHistory, IcMap, IcNext, IcTarget } from '../../ui/icons';
 import { PushPrompt } from '../../app/PushPrompt';
 import { takeReturn } from '../daily/returnTo';
 import { loadProgress, type Progress } from '../progress/progress';
@@ -78,7 +79,7 @@ export default function Home() {
   const explore: { to: string; ext?: boolean; icon: Ic; title: string; sub: string }[] = [
     { to: '/practice', icon: IcFileText, title: 'Past questions', sub: 'By exam year or topic' },
     { to: '/practice/mock', icon: IcClipboard, title: 'Full JAMB mock', sub: target ? `180 questions · target ${target}+` : '180 questions · /400' },
-    { to: '/leaderboard', icon: IcTrophy, title: 'Leaderboard', sub: 'See where you rank' },
+    { to: '/history', icon: IcHistory, title: 'Your results', sub: 'Every score, past and present' },
     { to: '/progress', icon: IcChart, title: 'Your progress', sub: 'Accuracy and weak topics' },
     { to: '/quizzes', icon: IcTarget, title: 'Quizzes', sub: 'Daily quiz and challenges' },
     { to: '/syllabus', icon: IcMap, title: 'JAMB syllabus', sub: 'What to study, by subject' },
@@ -127,6 +128,8 @@ export default function Home() {
           {!staff && <HomeVoice />}
 
           <div className="o-daily"><DailyCard q={quiz} failed={quizFailed} onRetry={loadQuiz} streak={st?.current ?? null} onPractise={() => setSheet(true)} /></div>
+
+          <HomeResults />
 
           <section className="o-subjects stack-sm" aria-labelledby="h-subjects">
             <div className="sec-head"><h2 id="h-subjects">Your subjects</h2><Link to="/practice" className="sec-link">View all <IcArrowRight /></Link></div>
