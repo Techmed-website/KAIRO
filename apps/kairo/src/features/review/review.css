@@ -68,3 +68,4 @@
 .r-strip span { display: inline-flex; align-items: center; gap: 6px; }
 .r-flame { width: 16px; height: 16px; color: var(--gold-ic); }
 .r-xp { font-weight: 800; color: var(--gold-text); }
+.r-strip.r-save { display: block; border-left: 4px solid var(--gold-500); }

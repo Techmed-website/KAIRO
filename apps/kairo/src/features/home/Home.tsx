@@ -25,6 +25,7 @@ import { Snapshot } from './Snapshot';
 import { PractiseSheet } from './PractiseSheet';
 import { PlannerCard } from './PlannerCard';
 import { Today } from './Today';
+import { StreakGuard } from './StreakGuard';
 import { SUBJECT_ICONS } from '../../ui/subjectIcons';
 import { greeting, homeToday, initials, longDate, type HomeQuiz } from './data';
 import './home.css';
@@ -109,6 +110,7 @@ export default function Home() {
       <div className="home-grid">
         <div className="home-main">
           <AdminDesk />
+          <StreakGuard prog={prog} quiz={quiz} onPractise={() => setSheet(true)} />
           <HomeOp100Card />
           {!navigator.onLine && (
             <Link to="/practice/offline" className="card card-link continue"><div className="grow"><p className="eyebrow">You are offline</p><h3>Practise with your downloaded packs</h3></div><IcNext /></Link>

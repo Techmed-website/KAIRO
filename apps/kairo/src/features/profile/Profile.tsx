@@ -164,8 +164,8 @@ function Reminders() {
   };
   const sub = state === 'blocked' ? 'Blocked. Tap the lock or ⓘ next to the web address, open Permissions, and allow Notifications.'
     : state === 'unsupported' ? (isIOS() ? 'On iPhone: tap Share, then Add to Home Screen, and open KAIRO from there to turn them on.' : 'This browser cannot show notifications. Open KAIRO in Chrome.')
-    : state === 'on' ? 'On: Morning Charge at 6:00am and an evening reminder if you have not practised'
-    : 'Morning Charge at 6:00am and an evening reminder if you have not practised';
+    : state === 'on' ? 'On: Morning Charge at 6:00am, then streak reminders until you practise'
+    : 'Morning Charge at 6:00am, then streak reminders until you practise';
   return (
     <div className="prof-row" id="reminders">
       <span className="prof-ic" aria-hidden="true"><IcBell /></span>
