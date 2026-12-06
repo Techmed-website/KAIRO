@@ -151,3 +151,18 @@
 /* Staff/admin desk on Home */
 .admin-desk { border: 1px solid var(--accent); }
 .admin-desk h2 { margin: 2px 0 4px; }
+/* Streak guard (batch 2): top of Home until today's practice is done */
+.sg { display: grid; gap: var(--s2); border-left: 4px solid var(--gold-500); }
+.sg-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.sg-head b { color: var(--heading); font-size: var(--fs-base); line-height: var(--lh-tight); }
+.sg p { margin: 0; }
+.sg-ice { flex: none; font-weight: var(--fw-bold); padding: 2px var(--s2); border-radius: var(--r-pill); background: var(--accent-soft); font-size: var(--fs-sm); }
+.sg-note { color: var(--text-muted); }
+.sg-loud { border-left-color: var(--wrong); background: var(--wrong-bg); animation: sg-pulse 2.4s ease-in-out infinite; }
+.sg-repair { border-left-color: var(--wrong); }
+.sg-ok { border-left-color: var(--correct); }
+.sg-steps { display: flex; align-items: center; gap: var(--s2); }
+.sg-steps i { width: 36px; height: 8px; border-radius: 4px; background: var(--sunken); }
+.sg-steps i.on { background: var(--correct); }
+@keyframes sg-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(229, 83, 75, 0); } 50% { box-shadow: 0 0 0 4px rgba(229, 83, 75, .18); } }
+@media (prefers-reduced-motion: reduce) { .sg-loud { animation: none; } }

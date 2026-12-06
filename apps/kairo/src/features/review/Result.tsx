@@ -174,6 +174,11 @@ export default function Result() {
       </section>
 
       {/* Streak, badges and rank: one line each, only when there is something to say. */}
+      {prog?.streak.repair?.just_now && <p className="r-strip r-save" role="status">🛠️ <b>Streak repaired.</b> You got your {prog.streak.repair.previous}-day streak back.</p>}
+      {prog?.streak.repair?.available && (
+        <p className="r-strip r-save" role="status">💔 <b className="num">{prog.streak.repair.done ?? 0} of {prog.streak.repair.need ?? 2}</b> sessions done to repair your {prog.streak.repair.previous}-day streak. {(prog.streak.repair.need ?? 2) - (prog.streak.repair.done ?? 0) === 1 ? 'One more today.' : ''}</p>
+      )}
+      {(prog?.freeze_earned ?? 0) > 0 && <p className="r-strip r-save" role="status">🧊 <b>You earned a streak freeze.</b> It covers one missed day automatically.</p>}
       {prog && (prog.streak.current > 0 || (prog.gained ?? 0) > 0) && (
         <p className="r-strip" role="status">
           {(prog.gained ?? 0) > 0 && <span className="r-xp num">+{prog.gained} XP</span>}

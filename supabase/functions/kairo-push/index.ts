@@ -1,6 +1,6 @@
 // KAIRO practice notifications (OneSignal app "Kairo", kairo.techmedng.com).
 // Called only by pg_cron with TECHMED's shared notify secret:
-//   POST {slot: "morning" | "evening" | "enrol", dry_run?: true}
+//   POST {slot: "morning" | "evening" | "enrol" | "midday" | "late" | "lastcall" | "rescue" | "op100_8pm" | "op100_10pm" | "op100_last", dry_run?: true}
 // cbt.kairo_push_plan decides the words and who gets them; this function sends them and records the send once.
 // Each kind uses its own web_push_topic, so a new one replaces the previous one on the phone instead of piling up.
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -8,7 +8,12 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const APP_ID = "5983fe20-b980-4991-ab88-9bb3a1994bd2";
 const KEY = Deno.env.get("KAIRO_ONESIGNAL_REST_KEY") || "";
 const ICON = "https://kairo.techmedng.com/icons/icon-192.png";
-const TTL: Record<string, number> = { morning: 12 * 3600, evening: 4 * 3600, enrol: 24 * 3600 };
+const TTL: Record<string, number> = {
+  morning: 12 * 3600, evening: 4 * 3600, enrol: 24 * 3600,
+  // streak protection (batch 2): each one is useless after midnight, so it expires before then
+  rescue: 12 * 3600, midday: 8 * 3600, late: 3 * 3600, lastcall: 75 * 60,
+  op100_8pm: 4 * 3600, op100_10pm: 2 * 3600, op100_last: 70 * 60,
+};
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
@@ -48,7 +53,7 @@ Deno.serve(async (req) => {
   } else {
     // The general message, then each personalised group (e.g. "Keep your 5-day streak") with its own words.
     const batches: { ids: string[]; title: string; body: string }[] = [
-      { ids: p.user_ids ?? [], title: p.title, body: p.body },
+      ...((p.user_ids ?? []).length ? [{ ids: p.user_ids!, title: p.title, body: p.body }] : []),
       ...(p.groups ?? []).map((g) => ({ ids: g.user_ids, title: g.title, body: g.body })),
     ];
     for (const b of batches) {

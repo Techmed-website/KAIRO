@@ -1,7 +1,16 @@
 import { kvGet, kvSet } from '../../lib/db';
 import { cbt } from '../../lib/supabase';
 
-export interface Streak { current: number; best: number; today: boolean; days: number; week: boolean[] }
+export interface StreakRepair { available: boolean; repaired: boolean; need?: number; done?: number; previous?: number; just_now?: boolean }
+export interface Streak {
+  current: number; best: number; today: boolean; days: number; week: boolean[];
+  /** Streak freezes held (0–2): one covers a missed day automatically overnight. */
+  freezes?: number;
+  /** Days of the last week covered by a freeze or a repair. */
+  saved?: { day: string; kind: 'freeze' | 'repair' }[];
+  /** Yesterday was missed after 2+ days: finish 2 sessions today to get the streak back. */
+  repair?: StreakRepair;
+}
 export type BadgeCategory = 'consistency' | 'practice' | 'accuracy' | 'exam' | 'competition' | 'exploration' | 'referral';
 export interface Badge {
   code: string; title: string; description: string; icon: string; goal: number | null;
@@ -12,6 +21,8 @@ export interface Xp { total: number; today: number; week: number; week_ends_at: 
 export interface Progress {
   streak: Streak; questions: number; correct?: number; daily_quizzes: number; quizzes?: number;
   xp?: Xp; new: string[]; badges: Badge[];
+  /** Streak freezes added by this load (every 7 days in a row). */
+  freeze_earned?: number;
   /** XP gained since this phone last loaded progress (fresh loads only). */
   gained?: number;
 }

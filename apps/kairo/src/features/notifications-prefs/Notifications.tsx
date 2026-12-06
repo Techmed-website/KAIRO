@@ -10,7 +10,7 @@ import './notifications.css';
 type Prefs = Record<'email_recaps' | 'email_classes' | 'email_updates' | 'email_achievements' | 'push_recaps' | 'push_classes' | 'push_reminders' | 'push_achievements' | 'email_all_off', boolean>;
 const ROWS: { title: string; sub: string; email?: keyof Prefs; push?: keyof Prefs }[] = [
   { title: 'Weekly recap & monthly milestones', sub: 'Your week in numbers: questions, accuracy, streak, rank and what to practise next.', email: 'email_recaps', push: 'push_recaps' },
-  { title: 'Daily practice reminders', sub: 'Morning quiz alert and an evening nudge if you have not practised yet.', push: 'push_reminders' },
+  { title: 'Streak & practice reminders', sub: 'Streak and Operation 100 reminders through the day until you practise, plus a heads-up when a freeze saves you.', push: 'push_reminders' },
   { title: 'Achievements', sub: 'New badges, streak milestones and Proudly KAIRO referrals.', email: 'email_achievements', push: 'push_achievements' },
   { title: 'TECHMED classes & offers', sub: 'Class reminders, attendance and enrolment offers.', email: 'email_classes', push: 'push_classes' },
   { title: 'KAIRO news', sub: 'New features and programme launches (a few times a term).', email: 'email_updates' },
