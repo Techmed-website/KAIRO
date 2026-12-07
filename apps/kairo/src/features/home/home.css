@@ -22,14 +22,68 @@
 .greet h1 { font-size: 28px; letter-spacing: -.01em; }
 .greet-sub { font-size: var(--fs-lg); font-weight: 600; color: var(--gold-text); line-height: var(--lh-tight); }
 
-/* Layout: one column on phones, in the order of the brief; two columns from 960px (actions left, your day right). */
-.home-grid { display: flex; flex-direction: column; gap: var(--s5); }
+/* Layout (7 Dec redesign): on phones the first screen holds goal → daily quiz → practise now → recent results;
+   everything else follows. Two columns from 960px (actions left, your day right). */
+.home-grid { display: flex; flex-direction: column; gap: var(--s3); }
 .home-main, .home-side { display: contents; }
-.continue { order: 0; }
-.o-daily { order: 1; } .o-snap { order: 2; } .o-subjects { order: 3; } .o-push { order: 4; }
-.o-explore { order: 5; } .o-planner { order: 6; } .o-today { order: 7; }
-.o-push:empty, .o-today:empty, .o-planner:empty { display: none; }
+.o-goal { order: 0; } .o-daily { order: 1; } .o-op100u { order: 2; } .o-quick { order: 3; } .o-recent { order: 4; }
+.o-recap { order: 5; } .o-snap { order: 6; } .o-next { order: 7; } .o-voice { order: 8; } .o-ref { order: 9; }
+.o-push { order: 10; } .o-op100r { order: 11; } .o-planner { order: 12; } .o-reviews { order: 13; } .o-explore { order: 14; }
+.o-slot:empty { display: none; }
 
+/* B2. Greeting row: name + UTME countdown, streak chips on the right */
+.home2 { gap: var(--s3); }
+.greet-row { display: flex; align-items: center; gap: var(--s3); }
+.greet-row h1 { font-size: 22px; line-height: 1.2; }
+.greet-row .greet-date { margin-top: 2px; color: var(--gold-text); letter-spacing: .06em; }
+.greet-chips { display: flex; gap: 6px; flex: none; }
+.gchip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: var(--r-pill); background: var(--gold-chip);
+  color: var(--heading); font-weight: 700; font-size: var(--fs-sm); }
+.gchip svg { width: 16px; height: 16px; color: var(--gold-500); }
+
+/* Today's goal: 2 sessions */
+.goal { display: grid; gap: 6px; padding: var(--s3) var(--s4); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--gold-500); }
+.goal-top { display: flex; align-items: center; gap: var(--s3); }
+.goal-top b { color: var(--heading); font-size: var(--fs-sm); white-space: nowrap; }
+.goal-bar { flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.goal-bar i { height: 8px; border-radius: 4px; background: var(--sunken, var(--border)); transition: background .4s var(--ease); }
+.goal-bar i.on { background: var(--correct); }
+.goal-n { font-weight: 700; color: var(--heading); font-size: var(--fs-sm); }
+.goal-msg { margin: 0; font-size: var(--fs-sm); color: var(--text); line-height: 1.35; }
+.goal-ok { border-left-color: var(--correct); }
+.goal-warn { border-left-color: var(--wrong); }
+.goal-loud { background: var(--wrong-bg); animation: goal-pulse 2.4s ease-in-out infinite; }
+@keyframes goal-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(229, 83, 75, 0); } 50% { box-shadow: 0 0 0 4px rgba(229, 83, 75, .18); } }
+@media (prefers-reduced-motion: reduce) { .goal-loud { animation: none; } }
+
+/* Compact daily card */
+.daily-compact { gap: var(--s2); padding: var(--s4); }
+.daily-compact .daily-h { font-size: 20px; line-height: 1.25; }
+.daily-compact .daily-cta { margin-top: var(--s1); }
+.daily-compact.daily-done .daily-link { margin-top: 0; }
+
+/* Practise now */
+.qp { display: grid; gap: var(--s2); }
+.qp .sec-head h2 { font-size: var(--fs-lg); }
+.qp-continue { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r-lg); border: 1px solid var(--accent);
+  background: var(--accent-soft); color: var(--heading); text-decoration: none; }
+.qp-continue .grow { display: grid; gap: 2px; min-width: 0; }
+.qp-continue b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qp-subjects { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); }
+.qp-sub { display: grid; justify-items: center; gap: 6px; padding: var(--s3) var(--s1); border-radius: var(--r-lg); background: var(--surface);
+  border: 1px solid var(--border); color: var(--heading); font: inherit; cursor: pointer; min-height: 84px;
+  transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.qp-sub:active { transform: scale(.96); }
+.qp-sub:hover { border-color: var(--tint, var(--border-strong)); }
+.qp-sub b { font-size: var(--fs-sm); text-align: center; line-height: 1.2; }
+.qp-ic { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 12px; background: var(--tint-bg); color: var(--tint); }
+.qp-ic svg { width: 20px; height: 20px; }
+.qp-more { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.qp-chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 var(--s3); border-radius: var(--r-pill);
+  border: 1px solid var(--border-strong); background: transparent; color: var(--heading); font: inherit; font-weight: 600; font-size: var(--fs-sm);
+  text-decoration: none; cursor: pointer; }
+.qp-chip svg { width: 16px; height: 16px; color: var(--gold-ic); }
+.o-recent .hres { padding: var(--s3) var(--s4); }
 
 /* C. Daily Builder Quiz */
 .daily { position: relative; display: grid; gap: var(--s3); padding: var(--s5); border-radius: var(--r-xl); background: var(--hero-bg); color: var(--hero-fg);
@@ -151,18 +205,3 @@
 /* Staff/admin desk on Home */
 .admin-desk { border: 1px solid var(--accent); }
 .admin-desk h2 { margin: 2px 0 4px; }
-/* Streak guard (batch 2): top of Home until today's practice is done */
-.sg { display: grid; gap: var(--s2); border-left: 4px solid var(--gold-500); }
-.sg-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
-.sg-head b { color: var(--heading); font-size: var(--fs-base); line-height: var(--lh-tight); }
-.sg p { margin: 0; }
-.sg-ice { flex: none; font-weight: var(--fw-bold); padding: 2px var(--s2); border-radius: var(--r-pill); background: var(--accent-soft); font-size: var(--fs-sm); }
-.sg-note { color: var(--text-muted); }
-.sg-loud { border-left-color: var(--wrong); background: var(--wrong-bg); animation: sg-pulse 2.4s ease-in-out infinite; }
-.sg-repair { border-left-color: var(--wrong); }
-.sg-ok { border-left-color: var(--correct); }
-.sg-steps { display: flex; align-items: center; gap: var(--s2); }
-.sg-steps i { width: 36px; height: 8px; border-radius: 4px; background: var(--sunken); }
-.sg-steps i.on { background: var(--correct); }
-@keyframes sg-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(229, 83, 75, 0); } 50% { box-shadow: 0 0 0 4px rgba(229, 83, 75, .18); } }
-@media (prefers-reduced-motion: reduce) { .sg-loud { animation: none; } }

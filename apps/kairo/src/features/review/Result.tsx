@@ -178,6 +178,14 @@ export default function Result() {
       {prog?.streak.repair?.available && (
         <p className="r-strip r-save" role="status">💔 <b className="num">{prog.streak.repair.done ?? 0} of {prog.streak.repair.need ?? 2}</b> sessions done to repair your {prog.streak.repair.previous}-day streak. {(prog.streak.repair.need ?? 2) - (prog.streak.repair.done ?? 0) === 1 ? 'One more today.' : ''}</p>
       )}
+      {prog && !guest && (prog.streak.sessions_today ?? 0) === 1 && !prog.streak.repair?.available && (
+        <div className="r-strip r-save r-goal" role="status">
+          <span>🎯 <b>Today’s goal: 1 of 2 sessions.</b> Students who do a second set come back far more often.</span>
+          <button className="btn btn-sm btn-accent" disabled={!!busy}
+            onClick={() => go('goal', { mode: 'mixed', subjects: [{ code: oneSubject ?? d.questions[0]?.subject ?? 'ENG', count: 10 }], feedback: 'instant' })}>
+            {busy === 'goal' ? 'Loading…' : `10 more ${subjectName(oneSubject ?? d.questions[0]?.subject ?? 'ENG').replace('Use of ', '')} questions`}</button>
+        </div>
+      )}
       {(prog?.freeze_earned ?? 0) > 0 && <p className="r-strip r-save" role="status">🧊 <b>You earned a streak freeze.</b> It covers one missed day automatically.</p>}
       {prog && (prog.streak.current > 0 || (prog.gained ?? 0) > 0) && (
         <p className="r-strip" role="status">
