@@ -87,3 +87,8 @@ do $$ begin perform cbt.streak_nightly(); raise exception 'FAIL: student ran the
 exception when insufficient_privilege then raise notice 'ok  students cannot run the nightly job'; end $$;
 select pg_temp.check((cbt.my_progress() -> 'streak' -> 'repair') is not null, 'my_progress carries the repair state');
 reset role;
+
+-- 20261207100000: my_progress counts today's finished sessions for the Home goal
+set role authenticated; select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000e5', false);
+select pg_temp.check((cbt.my_progress() -> 'streak' ->> 'sessions_today') is not null, 'my_progress counts today''s sessions');
+reset role;

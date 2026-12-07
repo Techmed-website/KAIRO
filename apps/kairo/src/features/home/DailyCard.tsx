@@ -28,7 +28,6 @@ export function DailyCard({ q, failed, onRetry, streak, onPractise }: Props) {
     );
   }
 
-  const meta = q ? [q.subject && (q.topic_label ? `${q.subject} · ${q.topic_label}` : q.subject), q.time_limit_sec ? `${Math.round(q.time_limit_sec / 60)} min` : null].filter(Boolean) : [];
 
   if (state === 'none') {
     return (
@@ -49,42 +48,36 @@ export function DailyCard({ q, failed, onRetry, streak, onPractise }: Props) {
     const r = quiz.result!;
     const total = r.total || n;
     return (
-      <section className="daily daily-done" aria-label="Daily Builder Quiz completed">
+      <section className="daily daily-done daily-compact" aria-label="Daily Builder Quiz completed">
         <div className="daily-top">
-          <p className="daily-eyebrow">Daily Builder Quiz{quiz.day_number ? ` · Day ${quiz.day_number}` : ''}</p>
+          <p className="daily-eyebrow">Daily Builder Quiz{quiz.day_number ? ` · Day ${quiz.day_number}` : ''} · done</p>
           <span className="done-mark" aria-hidden="true"><IcCheckCircle /></span>
         </div>
-        <h2 className="daily-h">Today’s challenge completed!</h2>
-        <p className="daily-sub">You’ve shown up. That’s what Builders do.</p>
-        <dl className={`done-stats ${streak != null && streak > 0 ? 'n4' : 'n3'}`}>
-          <div><dt>Score</dt><dd className="num">{r.score}/{total}</dd></div>
-          <div><dt>Accuracy</dt><dd className="num">{pct(r.score, total)}%</dd></div>
-          <div><dt>Answered</dt><dd className="num">{r.answered}/{total}</dd></div>
-          {streak != null && streak > 0 && <div><dt>Streak</dt><dd className="num"><IcFlame className="flame" />{streak} day{streak === 1 ? '' : 's'}</dd></div>}
-        </dl>
-        {quiz.best != null && quiz.best > r.score && <p className="daily-sub small num">Best on a retry: {quiz.best}/{total}. Your first attempt is the one ranked.</p>}
-        <button className="btn btn-accent btn-block daily-cta" onClick={onPractise}><IcBolt />Practise 10 more questions</button>
+        <h2 className="daily-h num">{r.score}/{total} · {pct(r.score, total)}%{streak != null && streak > 0 ? <> · <IcFlame className="flame" />{streak}</> : null}</h2>
+        <p className="daily-sub">You showed up today. That’s what Builders do.{quiz.best != null && quiz.best > r.score ? ` Best retry: ${quiz.best}/${total}.` : ''}</p>
         <Link className="daily-link" to={`/quiz/${quiz.id}`}>See your result and rank <IcArrowRight /></Link>
       </section>
     );
   }
 
   const answered = state === 'in_progress' ? quiz.in_progress!.answered : 0;
+  const players = quiz.players > 0 ? `${quiz.players.toLocaleString()} Builder${quiz.players === 1 ? '' : 's'} took it` : '';
   return (
-    <section className="daily" aria-label="Daily Builder Quiz">
+    <section className="daily daily-compact" aria-label="Daily Builder Quiz">
       <div className="daily-top">
         <p className="daily-eyebrow">Daily Builder Quiz{quiz.day_number ? ` · Day ${quiz.day_number}` : ''}</p>
         <span className="daily-pill num">{n} questions</span>
       </div>
-      <h2 className="daily-h">{state === 'in_progress' ? 'You’ve started today’s quiz.' : 'Today’s quiz is ready.'}</h2>
-      <p className="daily-sub">{state === 'in_progress' ? 'Pick up where you stopped before the timer runs out.' : `${n} questions. One step closer to your goal.`}</p>
-      {meta.length > 0 && <p className="daily-meta">{meta.join(' · ')}{quiz.players > 0 ? ` · ${quiz.players.toLocaleString()} Builder${quiz.players === 1 ? '' : 's'} took it` : ''}</p>}
-      <div className="daily-progress">
-        <div className="row-between small"><span className="num"><b>{answered}</b>/{n}</span><span>{state === 'in_progress' ? 'answered so far' : 'completed today'}</span></div>
-        <div className="bar" role="progressbar" aria-label="Questions answered" aria-valuemin={0} aria-valuemax={n} aria-valuenow={answered}>
-          <i style={{ width: `${pct(answered, n)}%` }} />
+      <h2 className="daily-h">{quiz.topic_label || (state === 'in_progress' ? 'You’ve started today’s quiz.' : 'Today’s quiz is ready.')}</h2>
+      <p className="daily-meta">{[quiz.subject, quiz.time_limit_sec ? `${Math.round(quiz.time_limit_sec / 60)} min` : null, players].filter(Boolean).join(' · ')}</p>
+      {state === 'in_progress' && (
+        <div className="daily-progress">
+          <div className="row-between small"><span className="num"><b>{answered}</b>/{n} answered</span><span>pick up where you stopped</span></div>
+          <div className="bar" role="progressbar" aria-label="Questions answered" aria-valuemin={0} aria-valuemax={n} aria-valuenow={answered}>
+            <i style={{ width: `${pct(answered, n)}%` }} />
+          </div>
         </div>
-      </div>
+      )}
       <Link className="btn btn-accent btn-block btn-lg daily-cta" to={`/q/${quiz.id}`}>
         <IcBolt />{state === 'in_progress' ? 'Resume today’s quiz' : 'Start today’s quiz'}<IcArrowRight />
       </Link>

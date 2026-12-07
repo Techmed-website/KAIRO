@@ -10,6 +10,8 @@ export interface Streak {
   saved?: { day: string; kind: 'freeze' | 'repair' }[];
   /** Yesterday was missed after 2+ days: finish 2 sessions today to get the streak back. */
   repair?: StreakRepair;
+  /** Sessions finished today (Lagos): Home's goal is 2. */
+  sessions_today?: number;
 }
 export type BadgeCategory = 'consistency' | 'practice' | 'accuracy' | 'exam' | 'competition' | 'exploration' | 'referral';
 export interface Badge {
