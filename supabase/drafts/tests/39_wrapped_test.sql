@@ -76,3 +76,8 @@ select pg_temp.check((cbt.my_wrapped('test-live') ->> 'status') = 'preview', 'th
 select pg_temp.check((cbt.wrapped_founder_recap('test-live') ->> 'students_active')::int > 0, 'the founder recap has platform numbers');
 reset role;
 update cbt.recap_seasons set enabled = true where key in ('wrapped-2026', 'season-2027');
+
+-- launch-day push (20261208140000): the 6 am push announces Wrapped; other mornings are unchanged
+select pg_temp.check((cbt.kairo_push_plan('morning', '2026-12-22 06:00+01') ->> 'title') like '%KAIRO Wrapped 2026%'
+                     and (cbt.kairo_push_plan('morning', '2026-12-22 06:00+01') ->> 'url') like '%/wrapped', 'the launch morning push announces Wrapped');
+select pg_temp.check(coalesce(cbt.kairo_push_plan('morning', '2026-12-23 06:00+01') ->> 'title', '') not like '%Wrapped%', 'the next morning is the usual Morning Charge');
