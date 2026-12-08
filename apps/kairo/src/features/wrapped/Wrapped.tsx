@@ -44,8 +44,10 @@ export default function Wrapped() {
       </div>
     </Shell>
   );
-  if (!w.data) return <Shell onClose={() => nav('/')}><div className="wr-msg"><h1>No story yet</h1></div></Shell>;
-  return <Story d={w.data} code={w.share_code} refCode={w.status === 'live' ? w.ref_code ?? null : null} preview={w.status === 'preview'} />;
+  if (w.status !== 'live' && w.status !== 'preview') return null;
+  const story = w as Extract<MyWrapped, { status: 'live' | 'preview' }>;
+  if (!story.data) return <Shell onClose={() => nav('/')}><div className="wr-msg"><h1>No story yet</h1></div></Shell>;
+  return <Story d={story.data} code={story.share_code} refCode={story.ref_code ?? null} preview={story.status === 'preview'} />;
 }
 
 function Shell({ children, onClose }: { children: ReactNode; onClose: () => void }) {
