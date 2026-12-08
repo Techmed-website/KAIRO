@@ -4,6 +4,7 @@ import { HomeRecapCard } from '../recap/HomeRecapCard';
 import { HomeOp100Card } from '../op100/HomeOp100Card';
 import { HomeResults } from '../history/HomeResults';
 import { HomeReviews, HomeVoice } from '../voice/Voice';
+import { HomeWrappedBanner } from '../wrapped/Pages';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { db, kvGet } from '../../lib/db';
@@ -118,6 +119,7 @@ export default function Home() {
       <div className="home-grid">
         <div className="home-main">
           <AdminDesk />
+          <div className="o-slot o-goal"><HomeWrappedBanner /></div>
           <div className="o-slot o-goal"><TodayGoal prog={prog} sessions={sessions} /></div>
           {!navigator.onLine && (
             <Link to="/practice/offline" className="card card-link continue o-goal"><div className="grow"><p className="eyebrow">You are offline</p><h3>Practise with your downloaded packs</h3></div><IcNext /></Link>
