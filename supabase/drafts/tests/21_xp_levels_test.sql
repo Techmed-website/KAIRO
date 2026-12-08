@@ -4,6 +4,9 @@ reset role; reset request.jwt.claim.sub; reset request.jwt.claim.is_anonymous;
 create or replace function pg_temp.check(ok boolean, msg text) returns void language plpgsql as
 $$ begin if not coalesce(ok, false) then raise exception 'FAIL: %', msg; end if; raise notice 'ok  %', msg; end $$;
 
+-- Written before 20261208110000 (anti-padding): these fixtures have no answer timings, so switch those filters off here.
+update cbt.integrity_config set min_answer_ms = 0, mock_min_sec_per_answer = 0 where id;
+
 -- Reset windows (Lagos is UTC+1, no daylight saving).
 select pg_temp.check(cbt.week_start('2030-03-03 21:59+01') = '2030-02-24 22:00+01', 'Sunday 21:59 still belongs to the week that started last Sunday 22:00');
 select pg_temp.check(cbt.week_start('2030-03-03 22:00+01') = '2030-03-03 22:00+01', 'the weekly board resets at Sunday 22:00 Lagos');

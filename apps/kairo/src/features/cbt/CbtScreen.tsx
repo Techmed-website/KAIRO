@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { logTabSwitch } from '../event/data';
+import { isGuarded, logFocusLoss, useIntegritySettings } from '../../lib/integrity';
 import { useNavigate, useParams } from 'react-router-dom';
 import { db } from '../../lib/db';
 import { clock } from '../../lib/score';
@@ -17,7 +18,7 @@ import { syncText, timerLevel, type SyncState } from './status';
 import './cbt.css';
 
 const Calculator = lazy(() => import('./Calculator'));
-type SheetName = 'palette' | 'calc' | 'submit' | 'leave' | null;
+type SheetName = 'palette' | 'calc' | 'submit' | 'leave' | 'focus' | null;
 
 export default function CbtScreen() {
   const { id = '' } = useParams();
@@ -36,6 +37,8 @@ export default function CbtScreen() {
   const bodyRef = useRef<HTMLDivElement>(null);
   const remoteTimer = useRef<ReturnType<typeof setTimeout>>();
   const dirty = useRef(false); // answers changed since the server last confirmed them (timed papers)
+  const integrity = useIntegritySettings();
+  const introShown = useRef(false);
 
   // Load from the phone. Everything the screen needs is local, so it works offline once started.
   useEffect(() => {
@@ -49,13 +52,15 @@ export default function CbtScreen() {
     })();
   }, [id, nav]);
 
-  // Giveaway mocks: leaving the page is allowed but logged on the server (once per departure).
+  const guarded = !!att && !!paper && integrity.focus_guard && isGuarded(att, paper.assessment);
+
+  // Giveaway mocks that are not guarded: leaving the page is allowed but logged on the server (once per departure).
   useEffect(() => {
-    if (!paper?.assessment.require_phone || paper.assessment.event_config?.log_tab_switch === false) return;
+    if (guarded || !paper?.assessment.require_phone || paper.assessment.event_config?.log_tab_switch === false) return;
     const onHide = () => { if (document.visibilityState === 'hidden' && attRef.current?.status === 'in_progress') logTabSwitch(id); };
     document.addEventListener('visibilitychange', onHide);
     return () => document.removeEventListener('visibilitychange', onHide);
-  }, [paper, id]);
+  }, [paper, id, guarded]);
 
   const qs = paper?.questions ?? [];
   const q = att ? qs[att.current] : undefined;
@@ -148,7 +153,7 @@ export default function CbtScreen() {
     persist({ answers: { ...a.answers, [q.id]: { ...cur, flagged: !cur.flagged } } });
   }, [q, persist]);
 
-  const submit = useCallback(async (auto = false) => {
+  const submit = useCallback(async (auto: false | 'time' | 'focus' = false) => {
     const a = attRef.current;
     if (!a || !paper || submitting.current) return;
     submitting.current = true; setSubmitBusy(true);
@@ -164,9 +169,40 @@ export default function CbtScreen() {
     catch { submitting.current = false; setSubmitBusy(false); toast('Could not save on this phone. Free some storage and try again.'); return; }
     attRef.current = done;
     enqueueSubmit(done, paper.questions).catch(() => {});
-    if (auto) toast('Time is up. Your answers were submitted.');
+    if (auto === 'time') toast('Time is up. Your answers were submitted.');
+    if (auto === 'focus') toast(`You left the exam screen ${a.focus_losses ?? integrity.max_leaves} times, so your paper was submitted as it was.`);
     nav(`/result/${a.id}`, { replace: true });
-  }, [paper, qs, withTime, nav]);
+  }, [paper, qs, withTime, nav, integrity.max_leaves]);
+
+  // Exam integrity: on guarded papers every departure from the screen is counted and warned about;
+  // the max_leaves-th one submits the paper as it is (the count survives a refresh: it is saved on the phone).
+  useEffect(() => {
+    if (!guarded) return;
+    if (!introShown.current && attRef.current?.status === 'in_progress') {
+      introShown.current = true;
+      toast(`Exam mode: stay on this screen. Leaving it ${integrity.max_leaves} times submits your paper.`);
+    }
+    let last = 0;
+    const onLeave = () => {
+      const a = attRef.current;
+      if (!a || a.status !== 'in_progress' || submitting.current) return;
+      const t = Date.now();
+      if (t - last < 1500) return; // one departure fires both "blur" and "hidden"
+      last = t;
+      const n = (a.focus_losses ?? 0) + 1;
+      const final = n >= integrity.max_leaves;
+      persist({ focus_losses: n });
+      logFocusLoss(a.id, final);
+      if (final) submit('focus');
+      else setSheet('focus');
+    };
+    const onVis = () => { if (document.visibilityState === 'hidden') onLeave(); };
+    // split screen / another window: the page stays visible but loses focus
+    const onBlur = () => { setTimeout(() => { if (!document.hasFocus() && document.visibilityState === 'visible') onLeave(); }, 400); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('blur', onBlur);
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('blur', onBlur); };
+  }, [guarded, integrity.max_leaves, persist, submit]);
 
   // Timer from the server deadline (corrected for the phone's clock), so a refresh never resets it.
   useEffect(() => {
@@ -193,7 +229,7 @@ export default function CbtScreen() {
         break;
       }
     }
-    if (remaining <= 0) submit(true);
+    if (remaining <= 0) submit('time');
   }, [remaining, att, submit, qs]);
 
   // JAMB keyboard shortcuts: A–E select, N next, P previous, S submit, R review/palette, F flag.
@@ -361,13 +397,31 @@ export default function CbtScreen() {
         </div>
       </Sheet>
 
+      <Sheet open={sheet === 'focus'} onClose={() => setSheet(null)} label="You left the exam screen">
+        <div className="stack" role="alert">
+          <p className="eyebrow">Exam mode</p>
+          <h2>You left the exam screen</h2>
+          <p className="muted">That was {att.focus_losses ?? 1} of {integrity.max_leaves}. {integrity.max_leaves - (att.focus_losses ?? 1) === 1 ? 'Next time' : `After ${integrity.max_leaves - (att.focus_losses ?? 1)} more times`}, your paper is submitted as it is. In the real UTME you cannot leave your seat either.</p>
+          <button className="btn btn-accent btn-block" onClick={() => setSheet(null)}>Back to my paper</button>
+        </div>
+      </Sheet>
+
       <Sheet open={sheet === 'leave'} onClose={() => setSheet(null)} label="Leave">
         <div className="stack">
           <h2>Take a break?</h2>
-          <p className="muted">Your answers are saved on this phone. {att.deadline_at ? 'The timer keeps running while you are away.' : 'Come back any time to continue.'}</p>
+          <p className="muted">Your answers are saved on this phone. {att.deadline_at ? 'The timer keeps running while you are away.' : 'Come back any time to continue.'}
+            {guarded && ` This is an exam: leaving counts as leaving the exam screen (${att.focus_losses ?? 0} of ${integrity.max_leaves} so far).`}</p>
           <div className="row">
             <button className="btn grow" onClick={() => setSheet(null)}>Stay</button>
-            <button className="btn btn-primary grow" onClick={() => nav('/')}>Leave for now</button>
+            <button className="btn btn-primary grow" onClick={() => {
+              if (guarded && att.status === 'in_progress') {
+                const n = (att.focus_losses ?? 0) + 1;
+                persist({ focus_losses: n });
+                logFocusLoss(att.id, n >= integrity.max_leaves);
+                if (n >= integrity.max_leaves) { submit('focus'); return; }
+              }
+              nav('/');
+            }}>Leave for now</button>
           </div>
         </div>
       </Sheet>

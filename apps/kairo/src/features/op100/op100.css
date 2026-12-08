@@ -175,3 +175,10 @@
 .op-day-row > b { color: var(--heading); }
 /* 60-minute clock note */
 .op-timer-note { background: var(--accent-soft); border-radius: var(--r-sm); padding: var(--s2) var(--s3); margin: var(--s2) 0; }
+
+/* 8 Dec: warning and "rules changed" cards */
+.op-warning { border: 1.5px solid var(--warn, #c9a227); background: color-mix(in srgb, var(--warn, #c9a227) 10%, transparent); }
+.op-warning h2, .op-rules-changed h2 { margin: 0 0 6px; font-size: 1.05rem; }
+.op-warning p { margin: 6px 0 0; }
+.op-rules-changed { border: 1.5px solid var(--accent, #c9a227); }
+.op-rules-changed ul { margin: 8px 0 12px; padding-left: 18px; display: grid; gap: 6px; }

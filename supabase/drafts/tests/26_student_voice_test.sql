@@ -6,6 +6,9 @@ $$ begin if not coalesce(ok, false) then raise exception 'FAIL: %', msg; end if;
 create or replace function pg_temp.as_user(u text) returns void language plpgsql as
 $$ begin perform set_config('role', 'authenticated', false); perform set_config('request.jwt.claim.sub', u, false); end $$;
 
+-- Written for founder moderation of every review; 20261208120000 added auto-publishing (38_ tests it). Off here.
+update cbt.voice_settings set auto_publish = false where id;
+
 insert into auth.users (id, email, is_anonymous) values
   ('fe000000-0000-0000-0000-0000000000f0', 'voice.founder@kairo-fixture.ng', false),
   ('fe000000-0000-0000-0000-0000000000e0', 'voice.editor@kairo-fixture.ng', false),

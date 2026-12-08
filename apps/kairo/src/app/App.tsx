@@ -57,6 +57,9 @@ const FeedbackCentre = lazy(() => import('../features/voice/Pages').then((m) => 
 const TestimonialForm = lazy(() => import('../features/voice/Pages').then((m) => ({ default: m.TestimonialForm })));
 const Reviews = lazy(() => import('../features/voice/Pages').then((m) => ({ default: m.Reviews })));
 const FiVoice = lazy(() => import('../features/founder/StudentVoice'));
+const Wrapped = lazy(() => import('../features/wrapped/Wrapped'));
+const PublicWrapped = lazy(() => import('../features/wrapped/Pages').then((m) => ({ default: m.PublicWrappedPage })));
+const FiWrapped = lazy(() => import('../features/wrapped/Pages'));
 const Recap = lazy(() => import('../features/recap/Recap'));
 const Op100 = lazy(() => import('../features/op100/Op100'));
 const Op100Report = lazy(() => import('../features/op100/Report'));
@@ -122,6 +125,9 @@ export function App() {
           <Route path="/event/:slug" element={<EventPage />} />
           <Route path="/event/:slug/leaderboard" element={<EventBoard />} />
           <Route path="/r/:code" element={<RefLanding />} />
+          <Route path="/w/:code" element={<PublicWrapped />} />
+          <Route path="/wrapped" element={<Private><Wrapped /></Private>} />
+          <Route path="/wrapped/:season" element={<Private><Wrapped /></Private>} />
           <Route path="/unsubscribe" element={<Unsubscribe />} />
           <Route element={<Private><Shell /></Private>}>
             <Route path="/" element={<Home />} />
@@ -161,6 +167,7 @@ export function App() {
               <Route path="students" element={<FiStudents />} />
               <Route path="referrals" element={<FiReferrals />} />
               <Route path="voice" element={<FiVoice />} />
+              <Route path="wrapped" element={<FiWrapped />} />
             </Route>
             <Route path="/profile" element={<Profile />} />
             <Route path="/profile/details" element={<ProfileDetails />} />

@@ -33,6 +33,12 @@ export type Today = {
   week?: { day: string; day_no: number; completed: boolean; on_time: boolean; excuse: Day['excuse'] }[];
   misses_this_week?: number; miss_limit?: number; excuses_left?: number; streak?: number;
   days_done?: number; questions_answered?: number;
+  /** Set when a rule was broken during the warning period (no removal). */
+  warning?: { day: string; reason: string } | null;
+  /** Last day a broken rule only gives a warning. */
+  protected_until?: string; min_answered_pct?: number; caught_up_counts_as_miss?: boolean;
+  /** False until the student accepts the current rules version (shows the "rules changed" card). */
+  rules_current?: boolean;
 };
 export type Report = {
   day: Day; attempt_id: string; review_ids: string[];
@@ -108,18 +114,34 @@ export const COMMUNITY_URL = 'https://chat.whatsapp.com/Id6KRQArotg7gD9hBPokBf';
 
 /** The rules, in the order students tick them. Ids must match cbt.op100_accept_rules. */
 export const RULES: { id: string; title: string; text: string }[] = [
-  { id: 'daily', title: '100 questions every day', text: 'Every day from Day 1 (Sat 5 Dec) to Day 100 (Sun 14 Mar), my set opens at 6:00 am. From Day 2 each set has a fixed 60-minute clock that starts when I tap Start. It counts only when I answer every question within the hour and submit by 11:59 pm. If time runs out with blanks, it does not count and I open it again.' },
-  { id: 'misses', title: 'Two misses a week, at most', text: 'A set not finished on its day is a miss, even if I catch up later. The 3rd miss in a week (Monday to Sunday) removes me automatically.' },
-  { id: 'catchup', title: 'Catch up by Sunday night', text: 'Missed sets stay open until Sunday 11:59 pm of that week. With missed days, Sunday can mean 200 to 300 questions.' },
-  { id: 'removal', title: 'Removal is automatic, without warning', text: 'If I break the rules, KAIRO removes me from the race. Nobody sends a warning first.' },
-  { id: 'speed', title: 'Honest attempts', text: 'Sets finished unusually fast are flagged for the founder to review. A pattern of rushed sets can be voided.' },
-  { id: 'excuses', title: 'Three excuses at most', text: 'For illness, school exams or a family emergency I can send an excuse on the day or the day after. The founder approves it. If the rules removed me for that day, an approved excuse puts me back in. A 4th request withdraws me from the race.' },
+  { id: 'daily', title: '100 questions every day', text: 'Every day from Day 1 (Sat 5 Dec) to Day 100 (Sun 14 Mar), my set opens at 6:00 am. Each set has a fixed 60-minute clock that starts when I tap Start. It counts when I answer at least 70 of the 100 questions and submit by 11:59 pm. Blanks score as wrong, so I try every question. If the clock runs out, the set still counts when I answered at least half.' },
+  { id: 'misses', title: 'Two misses a week, at most', text: 'A day with no finished set is a miss. If I catch that set up later in the same week, the miss is cleared. A 3rd open miss in one week (Monday to Sunday) breaks this rule.' },
+  { id: 'catchup', title: 'Catch up by Sunday night', text: 'Missed sets wait for me under "Catch up" until Sunday 11:59 pm of that week. If I joined part-way through a week, that week\'s sets wait until the following Sunday. I clear them early: leaving them for Sunday can mean 200 to 300 questions.' },
+  { id: 'removal', title: 'A warning first, then removal', text: 'During my first 7 days in the race, and for everyone until Sunday 20 Dec, breaking a rule gives me a warning in the app instead of removing me. After that, KAIRO removes me automatically when I break a rule.' },
+  { id: 'speed', title: 'Honest attempts', text: 'Sets finished unusually fast (under 10 seconds a question) are flagged for review. Leaving the KAIRO screen during a set is recorded, and after 3 times the set is submitted as it is. Rushed or copied sets can be voided.' },
+  { id: 'excuses', title: 'Three excuses at most', text: 'For illness, school exams or a family emergency I can send an excuse on the day or the day after. The founder approves it. An excused set gets one extra week. If the rules removed me for that day, an approved excuse puts me back in. A 4th request withdraws me from the race.' },
   { id: 'outages', title: 'If KAIRO goes down', text: 'If KAIRO itself is down, everyone is excused for that day and nobody has to make it up. My own power or data problems use my 2 weekly misses.' },
-  { id: 'late', title: 'Joining late', text: 'If I join late I start on the current day. Joining after 10:00 pm starts my race the next day.' },
+  { id: 'late', title: 'Joining late', text: 'If I join before 6:00 pm, my race starts that day and today\'s set counts. If I join from 6:00 pm, my race starts the next morning at 6:00 am.' },
   { id: 'removal_means', title: 'What removal means', text: 'My daily sets stop and I leave the leaderboard, the Operation 100 groups, finisher recognition and prizes. My past results stay.' },
   { id: 'reentry', title: 'Re-entry and refunds', text: 'I can come back by paying ₦1,000 per subject, starting from the current day. There are no refunds.' },
   { id: 'classes', title: 'TECHMED classes are separate', text: 'Leaving Operation 100 never affects my TECHMED class access.' },
 ];
+
+/** What changed on 8 Dec, shown once to students already in the race until they accept the new rules. */
+export const RULE_CHANGES: string[] = [
+  'A set now counts when you answer at least 70 of 100. Blanks score as wrong.',
+  'A set you catch up later in the week no longer counts as a miss.',
+  'Breaking a rule gives you a warning first: during your first 7 days, and for everyone until Sunday 20 Dec.',
+  'Joined part-way through a week? That week\'s sets wait until the following Sunday.',
+  'Join from 6:00 pm and your race starts the next morning.',
+  'Leaving the KAIRO screen during a set is recorded. After 3 times, the set is submitted as it is.',
+];
+
+export const WARNING_TEXT: Record<string, string> = {
+  missed_3_days_in_a_week: 'You had 3 open misses in one week.',
+  unfinished_set_at_sunday_deadline: 'A missed set was still unfinished at the Sunday deadline.',
+  excused_set_not_finished: 'An excused set was not finished by its extended deadline.',
+};
 
 export const REASONS: { id: string; label: string }[] = [
   { id: 'illness', label: 'Illness' }, { id: 'school_exam', label: 'School exam' },
