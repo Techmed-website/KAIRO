@@ -44,6 +44,8 @@ export interface LocalAttempt {
   origin?: 'online' | 'offline';
   sync: SyncState; server?: { status: string; score: number; total: number; reject_reason: string | null };
   updated_at: number;
+  /** Times the student left the exam screen on a guarded paper (see lib/integrity.ts). */
+  focus_losses?: number;
 }
 export interface Paper { assessment_id: string; assessment: Assessment; questions: PaperQuestion[] }
 

@@ -54,3 +54,6 @@ psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/32_hide_admins_from_boards_test.sq
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/33_speed_heavy_screens_test.sql"
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/34_op100_timer_history_test.sql"
 psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/35_streak_protection_test.sql"
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/36_op100_fairer_rules_test.sql"
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/37_exam_integrity_test.sql"
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$here/38_public_reviews_test.sql"

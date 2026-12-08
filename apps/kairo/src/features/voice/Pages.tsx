@@ -89,6 +89,7 @@ function TextForm({ category, placeholder, onDone }: { category: Category; place
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<'sent' | 'queued' | null>(null);
+  const [live, setLive] = useState(false);
   const send = async () => {
     if (text.trim().length < 3 || busy) return;
     setBusy(true);
@@ -161,7 +162,7 @@ export function TestimonialForm() {
     setBusy(true);
     try {
       const r = await submitTestimonial({ body: body.trim(), rating: rating || undefined, display_mode: mode, display_name: mode === 'chosen' ? name.trim() : undefined, consent });
-      setDone(r.status);
+      setDone(r.status); setLive(!!r.published);
     } catch (e) { toast(friendlyError(e)); } finally { setBusy(false); }
   };
   if (guest) return <FeedbackCentre />;
@@ -169,7 +170,7 @@ export function TestimonialForm() {
     <div className="page vc-page">
       <section className="card vc-done stack-sm" role="status">
         <h1>Thank you!</h1>
-        <p>Your review is waiting for a quick check by the KAIRO team. Once approved it will appear on the Student Reviews page. You can withdraw it at any time from Profile → Feedback.</p>
+        <p>{live ? 'Your review is now live on the Student Reviews page. Other UTME students will see it.' : 'Your review has a link or contact detail in it, so the KAIRO team will check it before it appears.'} You can withdraw it at any time from Profile → Feedback.</p>
         {done === 'queued' && <p className="muted small">Saved on this phone. It will send when you are back online.</p>}
         <div className="row wrap"><Link to="/feedback" className="btn btn-sm">Done</Link><Link to="/reviews" className="btn btn-ghost btn-sm">See reviews</Link></div>
       </section>
@@ -196,7 +197,7 @@ export function TestimonialForm() {
         </fieldset>
         <label className="vc-consent">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          <span>I agree that KAIRO may display this review publicly inside KAIRO with the name option I chose. I understand reviews are checked before they appear, that KAIRO will not change my words without asking me, and that I can withdraw my consent at any time.</span>
+          <span>I agree that KAIRO may display this review publicly inside KAIRO with the name option I chose. I understand my review appears straight away (reviews with links or contact details are checked first), that KAIRO can remove reviews that break the rules, that KAIRO will not change my words without asking me, and that I can withdraw my consent at any time.</span>
         </label>
         <button className="btn btn-accent btn-block" onClick={send} disabled={!ready || busy}>{busy ? 'Sending…' : 'Submit review'}</button>
         {!consent && body.trim().length >= 20 && <p className="muted small">Tick the consent box to submit. If you would rather keep it private, <Link to="/feedback?k=suggest">send private feedback</Link> instead.</p>}
@@ -228,8 +229,8 @@ export function Reviews() {
       <nav className="crumbs-lite"><Link to="/" className="icon-btn" aria-label="Back to home"><IcBack /></Link></nav>
       <header className="stack-sm">
         <h1>Student reviews</h1>
-        <p className="muted">Real reviews from KAIRO students, published with their permission and checked for spam. We never write reviews ourselves.</p>
-        {meta.rated > 0 && meta.avg != null && <p className="vc-avg"><Stars n={Math.round(meta.avg)} /> <b className="num">{meta.avg}</b> <span className="muted small">average from {meta.rated} review{meta.rated === 1 ? '' : 's'} with stars</span></p>}
+        <p className="muted">Real reviews from KAIRO students, published with their permission. We never write reviews ourselves.</p>
+        {meta.rated > 0 && meta.avg != null && <p className="vc-avg"><Stars n={Math.round(meta.avg)} /> <b className="num">{meta.avg}</b> <span className="muted small">average from {meta.rated} student rating{meta.rated === 1 ? '' : 's'}</span></p>}
       </header>
       <div className="chip-scroll" role="group" aria-label="Filter by rating">
         <button className="chip" aria-pressed={rating === null} onClick={() => setRating(null)}>All</button>

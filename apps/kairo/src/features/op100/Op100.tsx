@@ -11,7 +11,7 @@ import { SUBJECT_ICONS } from '../../ui/subjectIcons';
 import { Sheet, Tabs, toast } from '../../ui/components';
 import { IcBack, IcCheck, IcCheckCircle, IcFlame, IcLock, IcTrophy, IcX } from '../../ui/icons';
 import {
-  acceptRules, checkout, COMMUNITY_URL, joinFree, loadBoard, loadInfo, loadMyDays, loadToday, naira, SET_MINUTES, TIMED_FROM, REASONS, REMOVAL_TEXT, requestExcuse, RULES,
+  acceptRules, checkout, COMMUNITY_URL, joinFree, loadBoard, loadInfo, loadMyDays, loadToday, naira, SET_MINUTES, TIMED_FROM, REASONS, REMOVAL_TEXT, requestExcuse, RULE_CHANGES, RULES, WARNING_TEXT,
   shortDate, TIER_LABEL, tierFor, timeLagos, type BoardRow, type Day, type Info, type Tier, type Today,
 } from './api';
 import { ShareDay } from './ShareDay';
@@ -193,7 +193,7 @@ function Join({ info, onDone }: { info: Info; onDone: () => void }) {
         <section className="card op-step" aria-labelledby="h-rules">
           <div>
             <h2 id="h-rules">The rules</h2>
-            <p className="small muted">Removal is automatic and nobody warns you first. Read all {RULES.length}.</p>
+            <p className="small muted">You get a warning first in your first 7 days. After that, removal is automatic. Read all {RULES.length}.</p>
           </div>
           <ol className="op-rules">
             {RULES.map((r) => (
@@ -252,8 +252,17 @@ function Race({ info, t, onChange }: { info: Info; t: Today; onChange: () => voi
 
   const catchUp = t.catch_up ?? [];
   const misses = t.misses_this_week ?? 0, limit = t.miss_limit ?? 2;
+  const protectedNow = !!t.protected_until && todayLagos() <= t.protected_until;
   return (
     <>
+      {t.rules_current === false && <RulesChanged onAccepted={onChange} />}
+      {t.warning && (
+        <section className="card op-warning" role="status" aria-labelledby="h-warn">
+          <h2 id="h-warn">Warning for {shortDate(t.warning.day)}</h2>
+          <p className="small">{WARNING_TEXT[t.warning.reason] ?? 'A rule was broken.'} You are still in the race{protectedNow ? `, because breaking a rule only gives a warning until ${shortDate(t.protected_until!)}` : ''}. From then on, the same thing removes you automatically.</p>
+          <p className="small"><b>What to do now:</b> clear every set under Catch up, and finish each new day's set on its own day.</p>
+        </section>
+      )}
       {t.today ? <TodayCard d={t.today} onOpen={open} onChange={onChange} />
         : <section className="card op-today"><p className="eyebrow">Your race</p><h2>Starts {shortDate(me.joined_on)}</h2><p className="small muted">Your first set opens at 6:00 am that day.</p></section>}
 
@@ -261,7 +270,7 @@ function Race({ info, t, onChange }: { info: Info; t: Today; onChange: () => voi
         <section className="card op-catch" aria-labelledby="h-catch">
           <div>
             <h2 id="h-catch">Catch up: {catchUp.length} set{catchUp.length > 1 ? 's' : ''}</h2>
-            <p className="small">Finish by Sunday 11:59 pm or you are removed. Each one still counts as a miss.</p>
+            <p className="small">Each one stays open until {catchUp.length ? shortDate(catchUp[0].catch_up_until.slice(0, 10)) : 'Sunday'}, 11:59 pm. Finishing it clears the miss. Do them early, not all on Sunday.</p>
           </div>
           {catchUp.map((d) => (
             <div key={d.day} className="op-catch-row">
@@ -300,7 +309,7 @@ function Race({ info, t, onChange }: { info: Info; t: Today; onChange: () => voi
           })}
         </div>
         <ul className="op-legend small muted">
-          <li><i className="op-dot ok" />On time</li><li><i className="op-dot late" />Caught up</li><li><i className="op-dot miss" />Missed</li><li><i className="op-dot exc" />Excused</li>
+          <li><i className="op-dot ok" />On time</li><li><i className="op-dot late" />Caught up (no miss)</li><li><i className="op-dot miss" />Missed</li><li><i className="op-dot exc" />Excused</li>
         </ul>
         <div className="op-actions">
           <button className="btn" onClick={() => setExcuse(true)} disabled={(t.excuses_left ?? 0) <= 0}>Send an excuse <span className="muted num">· {t.excuses_left ?? 0} left</span></button>
@@ -316,7 +325,35 @@ function Race({ info, t, onChange }: { info: Info; t: Today; onChange: () => voi
   );
 }
 
-const STATE_LABEL: Record<string, string> = { ok: 'done on time', late: 'caught up, counted as a miss', exc: 'excused', miss: 'missed', '': 'not yet' };
+/** Shown to students already in the race until they accept the current rules version. */
+function RulesChanged({ onAccepted }: { onAccepted: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const accept = async () => {
+    setBusy(true);
+    try { await acceptRules(RULES.map((r) => r.id)); toast('Thanks. You are on the new rules.'); onAccepted(); }
+    catch (e) { toast(friendlyError(e)); }
+    finally { setBusy(false); }
+  };
+  return (
+    <section className="card op-rules-changed" aria-labelledby="h-rules-new">
+      <p className="eyebrow">Updated 8 Dec</p>
+      <h2 id="h-rules-new">The rules are now fairer</h2>
+      <ul className="small">{RULE_CHANGES.map((c) => <li key={c}>{c}</li>)}</ul>
+      {open && (
+        <ol className="op-rules">
+          {RULES.map((r) => <li key={r.id} className="op-rule"><b>{r.title}</b><span className="small">{r.text}</span></li>)}
+        </ol>
+      )}
+      <div className="op-actions">
+        <button className="btn" onClick={() => setOpen(!open)}>{open ? 'Hide the full rules' : 'Read all the rules'}</button>
+        <button className="btn btn-primary" disabled={busy} onClick={accept}>I understand</button>
+      </div>
+    </section>
+  );
+}
+
+const STATE_LABEL: Record<string, string> = { ok: 'done on time', late: 'caught up, miss cleared', exc: 'excused', miss: 'missed', '': 'not yet' };
 const todayLagos = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
 
 function timeLeft(iso: string, now: number) {
@@ -334,7 +371,7 @@ function TodayCard({ d, onOpen, onChange }: { d: Day; onOpen: (d: Day) => void; 
     <section className={`card op-today done${d.on_time ? '' : ' late'}`}>
       {tag}
       <h2 className="num">{d.score}/{d.total} <span className="op-tick"><IcCheckCircle aria-hidden="true" />{d.on_time ? 'Done on time' : 'Caught up'}</span></h2>
-      <p className="small muted">{d.on_time ? 'One more day in the race. Tomorrow’s set opens at 6:00 am.' : 'Cleared, but counted as a miss.'}</p>
+      <p className="small muted">{d.on_time ? 'One more day in the race. Tomorrow’s set opens at 6:00 am.' : 'Caught up. The miss is cleared.'}</p>
       <ShareDay day={d.day} />
       <Link className="btn btn-block" to={`/op100/day/${d.day}`}>See your report</Link>
     </section>
@@ -344,7 +381,7 @@ function TodayCard({ d, onOpen, onChange }: { d: Day; onOpen: (d: Day) => void; 
       {tag}
       <h2 className="num">{d.total ?? 100} questions{!d.is_mock && d.day >= TIMED_FROM ? ` · ${SET_MINUTES} minutes` : ''}</h2>
       {!d.is_mock && d.day >= TIMED_FROM && !d.completed && (
-        <p className="op-timer-note small"><b>The clock starts when you tap Start</b> and does not stop. Answer all {d.total ?? 100} within {SET_MINUTES} minutes or the set does not count.</p>
+        <p className="op-timer-note small"><b>The clock starts when you tap Start</b> and does not stop. Answer at least {Math.ceil((d.total ?? 100) * 0.7)} of {d.total ?? 100} within {SET_MINUTES} minutes for the set to count. Blanks score as wrong. Stay on the KAIRO screen until you submit.</p>
       )}
       <p className="small muted">
         {d.excuse === 'pending' ? 'Excuse sent, waiting for approval. '

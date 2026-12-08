@@ -73,7 +73,7 @@ export function RatingFlow({ trigger, onDone, prompt }: { trigger: Trigger; onDo
     <div className="vc-done" role="status">
       <b>Thank you. Your rating helps us make KAIRO better.</b>
       {queued && <p className="muted small">{sentMsg('queued')}</p>}
-      {stars >= 4 && <Link to="/feedback/review" className="vc-link">Enjoying KAIRO? Share your experience with other students →</Link>}
+      {stars >= 4 && <Link to="/feedback/review" className="btn btn-accent btn-sm">Write a public review for other students</Link>}
     </div>
   );
   if (step === 'more') return (
@@ -154,9 +154,14 @@ export function ResultVoice({ attemptId }: { attemptId: string }) {
   const skip = () => { dismissPrompt(p); setGone(true); };
   return (
     <PromptShell onSkip={skip} done={done} label="Quick feedback">
+      {p.great && p.prompt !== 'practice_helpful' && <p className="eyebrow">Great score!</p>}
       {p.prompt === 'practice_helpful'
         ? <PracticeFlow prompt={p} attemptId={attemptId} onDone={() => setDone(true)} />
-        : <RatingFlow trigger="rating_prompt" prompt={p} onDone={() => setDone(true)} />}
+        : p.prompt === 'testimonial_invite'
+          ? <div className="stack-sm"><p className="vc-q">Enjoying KAIRO? Tell other UTME students in a public review.</p>
+              <div className="row wrap"><Link className="btn btn-accent btn-sm" to="/feedback/review">Write a review</Link>
+                <button className="btn btn-ghost btn-sm" onClick={skip}>Not now</button></div></div>
+          : <RatingFlow trigger="rating_prompt" prompt={p} onDone={() => setDone(true)} />}
     </PromptShell>
   );
 }
@@ -172,7 +177,7 @@ export function HomeVoice() {
   if (p.prompt === 'testimonial_invite') return (
     <PromptShell onSkip={skip} done={false} label="Share your experience">
       <p className="vc-q">Enjoying KAIRO? Share your experience with other students.</p>
-      <p className="muted small">Reviews are checked before they appear, and you choose how your name is shown.</p>
+      <p className="muted small">{p.great ? 'You just smashed the Builder quiz. ' : ''}Your review appears on the Student Reviews page, and you choose how your name is shown.</p>
       <div className="row wrap"><Link className="btn btn-accent btn-sm" to="/feedback/review">Write a review</Link>
         <button className="btn btn-ghost btn-sm" onClick={skip}>Not now</button></div>
     </PromptShell>

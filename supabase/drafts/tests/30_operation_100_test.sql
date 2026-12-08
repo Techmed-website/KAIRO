@@ -102,6 +102,12 @@ begin
   return v;
 end $$;
 
+-- These tests were written for the original rules (3 Dec). 20261208100000 made them fairer and configurable;
+-- pin the original values here so this file keeps checking what it was written for (36_ checks the new ones).
+update cbt.op100_config set min_answered_pct = 100, timeout_min_pct = 100, caught_up_counts_as_miss = true,
+       soft_until = '2000-01-01', new_member_grace_days = 0, late_join_hour = 22,
+       join_week_rolls_over = false where id;
+
 -- ── Prices ──
 select pg_temp.check(cbt.op100_price('join','member',3) = 2500 and cbt.op100_price('join','member',4) = 3000
                      and cbt.op100_price('join','public',4) = 5000 and cbt.op100_price('join','public',1) = 1500, 'join prices');

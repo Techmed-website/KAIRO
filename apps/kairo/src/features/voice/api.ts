@@ -7,7 +7,7 @@ import { track } from '../../lib/analytics';
 export type Category = 'overall' | 'practice' | 'question_quality' | 'explanations' | 'technical' | 'suggestion' | 'general';
 export type Trigger = 'practice_prompt' | 'rating_prompt' | 'periodic_invite' | 'voluntary';
 export type PromptType = 'practice_helpful' | 'experience_rating' | 'testimonial_invite';
-export interface Prompt { prompt: PromptType; context: string | null; feature: string | null }
+export interface Prompt { prompt: PromptType; context: string | null; feature: string | null; /** asked right after a great Builder quiz */ great?: boolean }
 
 export interface FeedbackInput {
   category: Category; rating?: number; helpful?: 'very' | 'okay' | 'not'; reasons?: string[]; body?: string;
@@ -21,7 +21,7 @@ export interface MyTestimonial {
 }
 export interface MyFeedback { id: string; category: Category; rating: number | null; helpful: string | null; body: string | null; created_at: string; status: string }
 export interface PublicReview { id: string; body: string; rating: number | null; name: string; published_at: string; verified: boolean }
-export interface PublicReviews { total: number; rated: number; avg_rating: number | null; reviews: PublicReview[] }
+export interface PublicReviews { total: number; rated: number; avg_rating: number | null; breakdown?: Record<string, number>; reviews: PublicReview[] }
 
 const OUTBOX = 'kairo-voice-outbox';
 type Pending = { kind: 'feedback' | 'testimonial'; payload: Record<string, unknown>; at: number };
@@ -45,7 +45,7 @@ async function call<T>(fn: string, args: Record<string, unknown>): Promise<T> {
 }
 
 async function send(kind: Pending['kind'], payload: Record<string, unknown>) {
-  return call<{ ok: boolean; id: string; duplicate?: boolean }>(kind === 'feedback' ? 'voice_submit_feedback' : 'voice_submit_testimonial', { p: payload });
+  return call<{ ok: boolean; id: string; duplicate?: boolean; published?: boolean }>(kind === 'feedback' ? 'voice_submit_feedback' : 'voice_submit_testimonial', { p: payload });
 }
 
 /** Saves feedback. Resolves 'sent' or 'queued' (no connection: it will go later). Throws only for a real server refusal. */
@@ -53,13 +53,13 @@ export async function submitFeedback(input: FeedbackInput): Promise<{ status: 's
   const payload = { id: uuid(), ...input };
   return submitPayload('feedback', payload);
 }
-export async function submitTestimonial(input: TestimonialInput): Promise<{ status: 'sent' | 'queued'; id: string }> {
+export async function submitTestimonial(input: TestimonialInput): Promise<{ status: 'sent' | 'queued'; id: string; published?: boolean }> {
   if (!input.consent) throw new Error('Tick the consent box to let KAIRO show your review publicly.');
   return submitPayload('testimonial', { id: uuid(), ...input });
 }
-async function submitPayload(kind: Pending['kind'], payload: Record<string, unknown>): Promise<{ status: 'sent' | 'queued'; id: string }> {
+async function submitPayload(kind: Pending['kind'], payload: Record<string, unknown>): Promise<{ status: 'sent' | 'queued'; id: string; published?: boolean }> {
   for (let i = 0; i < 2; i++) {
-    try { await send(kind, payload); return { status: 'sent', id: String(payload.id) }; }
+    try { const r = await send(kind, payload); return { status: 'sent', id: String(payload.id), published: !!r?.published }; }
     catch (e) {
       if (!isNetworkError(e)) throw e;
       if (i === 0) await new Promise((r) => setTimeout(r, 1500));
