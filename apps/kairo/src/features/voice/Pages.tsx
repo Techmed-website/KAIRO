@@ -89,7 +89,6 @@ function TextForm({ category, placeholder, onDone }: { category: Category; place
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<'sent' | 'queued' | null>(null);
-  const [live, setLive] = useState(false);
   const send = async () => {
     if (text.trim().length < 3 || busy) return;
     setBusy(true);
@@ -154,6 +153,7 @@ export function TestimonialForm() {
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<'sent' | 'queued' | null>(null);
+  const [live, setLive] = useState(false);
   const first = (profile?.full_name || '').trim().split(/\s+/)[0] || 'your first name';
   const ready = body.trim().length >= 20 && consent && (mode !== 'chosen' || name.trim().length > 0);
 
