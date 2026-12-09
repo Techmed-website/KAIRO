@@ -37,6 +37,7 @@ export function friendlyError(e: unknown): string {
   if (err?.code === '54000') return 'You have started a lot of sessions this hour. Take a short break and try again.';
   if (err?.code === 'P0002' && /no questions/.test(msg)) return 'No questions match those choices yet. Try a wider range.';
   if (err?.code === 'PGRST106') return 'KAIRO is being set up. Please try again in a few minutes.';
+  if (msg === 'members_only') return 'This quiz is for TECHMED class students. Enrol at techmedng.com/pricing to take it.';
   if (/JWT|not signed in/i.test(msg)) return 'Please sign in again.';
   return msg;
 }

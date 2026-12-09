@@ -33,3 +33,11 @@ export const quizState = (q: QuizCard, now = Date.now()): 'open' | 'soon' | 'clo
 export const mins = (s: number | null) => (s ? `${Math.round(s / 60)} min` : 'untimed');
 export const mmss = (s: number | null) => (s == null ? '—' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
 export const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' }) : '');
+
+/** Class-only quizzes: is this one for TECHMED class students, and may the current person take it? */
+export interface QuizAccess { members_only: boolean; allowed: boolean; signed_in: boolean }
+export async function quizAccess(id: string): Promise<QuizAccess | null> {
+  const { data, error } = await cbt().rpc('quiz_access', { p_id: id });
+  if (error) throw error;
+  return (data as QuizAccess | null) ?? null;
+}

@@ -81,3 +81,6 @@ export const fmt = (iso: string | null) => iso ? new Date(iso).toLocaleString('e
 export const pasteQuestions = (subject: SubjectCode, questions: { stem: string; options: string[]; correct: string; explanation: string | null }[]) =>
   rpc<{ added: number; reused: number; questions: Pick<SearchQuestion, 'id' | 'subject' | 'topic' | 'year' | 'stem'>[] }>(
     'admin_paste_questions', { p_subject: subject, p_questions: questions });
+
+/** Paid-class-only switch for a quiz (cbt.admin_set_members_only); read back with quizAccess from ../quizzes/data. */
+export const setMembersOnly = (id: string, on: boolean) => rpc<{ id: string; members_only: boolean }>('admin_set_members_only', { p_id: id, p_on: on });

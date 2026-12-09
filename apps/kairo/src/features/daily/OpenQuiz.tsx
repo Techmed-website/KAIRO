@@ -9,6 +9,8 @@ import { cbt, friendlyError, supabase } from '../../lib/supabase';
 import { Logo, Spinner } from '../../ui/components';
 import { rememberReturn } from './returnTo';
 import { shortTitle } from './data';
+import { ClassLock } from '../quizzes/ClassLock';
+import { quizAccess, type QuizAccess } from '../quizzes/data';
 import './open.css';
 
 interface Card {
@@ -32,6 +34,7 @@ export default function OpenQuiz() {
   const [err, setErr] = useState('');
   const [resumeId, setResumeId] = useState<string | null>(null);
   const [guestUsed, setGuestUsed] = useState(false);
+  const [access, setAccess] = useState<QuizAccess | null>(null);
 
   useEffect(() => {
     cbt().rpc('public_quiz_by_id', { p_id: id }).then(({ data, error }) => {
@@ -43,6 +46,10 @@ export default function OpenQuiz() {
     db.attempts.where('assessment_id').equals(id).toArray()
       .then((list) => setResumeId(list.find((a) => a.status === 'in_progress')?.id ?? null)).catch(() => {});
   }, [id]);
+
+  // Class-only quizzes: checked again whenever the account changes (e.g. after signing in).
+  useEffect(() => { quizAccess(id).then(setAccess).catch(() => setAccess(null)); }, [id, session?.user?.id]);
+  const locked = !!access?.members_only && !access.allowed;
 
   // Guests get one free quiz. Once a guest has finished one, the next quiz needs a free account (they can still resume an unfinished one).
   const isGuest = !!session?.user?.is_anonymous;
@@ -90,7 +97,7 @@ export default function OpenQuiz() {
         <div className="oq-chips">
           <span>{card.question_count} questions</span>
           {mins && <span>{mins} minutes</span>}
-          <span>{card.has_passcode ? 'Private' : 'Free'}</span>
+          <span>{access?.members_only ? 'TECHMED classes' : card.has_passcode ? 'Private' : 'Free'}</span>
         </div>
         {card.prize_text && <p className="oq-prize">🏆 {card.prize_text}</p>}
       </div>
@@ -99,6 +106,8 @@ export default function OpenQuiz() {
         <p className="card">Opens {card.opens_at && new Date(card.opens_at).toLocaleString('en-NG', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' })}. Come back then.</p>
       ) : closed ? (
         <p className="card">This quiz has closed. Today’s quiz is waiting for you.</p>
+      ) : locked ? (
+        <ClassLock quizId={id} signedIn={!!access?.signed_in} />
       ) : isGuest && guestUsed && !resumeId ? (
         <GuestSignup id="guest-gate" source="gate" returnTo={`/q/${id}`} onSaved={() => setGuestUsed(false)}
           heading="Create your free account to play on"
