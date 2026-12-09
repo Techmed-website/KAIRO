@@ -23,9 +23,11 @@ is harmless; the next run catches up.
 ## 2. Weekly 10-minute check (Sunday evening)
 
 1. **KAIRO founder screen** (`kairo.techmedng.com/founder`): users, active students, Operation 100 overview.
-2. **Supabase → Reports / Usage**: database size. Free plan limit is **500 MB**. At 9 Dec it was 183 MB and growing about
-   4–5 MB a day. **When it passes 400 MB, upgrade to Pro** (section 6) the same day. At 500 MB the free plan stops new
-   writes and KAIRO stops saving answers.
+2. **Supabase → Reports / Usage**: database size. Free plan limit is **500 MB**. At 9 Dec it was 175 MB. A nightly
+   clean-up (`kairo-storage-tidy`, see section 6) keeps growth to roughly 2–3 MB a day, enough to reach UTME on the free
+   plan. Write the number down each Sunday. **If it passes 400 MB**, either shorten the keep-days in `cbt` →
+   `founder_settings` (`page_views_keep_days`, `practice_list_keep_days`, minimum 7 and 14) or turn on Pro for that
+   month only (section 6). At 500 MB the free plan stops new writes and KAIRO stops saving answers.
 3. **GitHub → KAIRO → Actions**: the backup and explanation runs are green. A red explanation run now and then is fine.
 4. **Operation 100 founder desk** (`/op100/admin`): approve or refuse excuse requests, look at flagged speed-runs.
 5. **Paystack dashboard**: payments match enrolments. A paid order that did not enrol shows in the founder desk
@@ -88,7 +90,7 @@ action `run`, limit `100`, dry run unticked.
 
 | Service | Plan | Limit that matters | When to act |
 |---|---|---|---|
-| Supabase (database, logins, functions) | **Free** | 500 MB database, no backups | Upgrade to **Pro ($25/month)** when the database passes ~400 MB (likely early–mid January at current growth). It also adds daily backups. |
+| Supabase (database, logins, functions) | **Free** | 500 MB database, no backups (the GitHub nightly backup covers this) | Stay free. The nightly clean-up removes page-view tracking after 30 days, practice sessions never started after 7 days, and the saved question list of ordinary practice sessions finished 30+ days ago (scores, answers, stats, Operation 100, quizzes and mocks are kept; old sessions can still be reviewed). Only if the size passes ~400 MB anyway: Pro is $25 a month and can be turned on for just the busy months (e.g. Feb–Mar) and turned off after UTME. |
 | Cloudflare (KAIRO and website hosting) | Free | static files unlimited | nothing |
 | GitHub | Free | Actions minutes for private repos | backups and explanations use well under the free minutes |
 | Google Gemini (explanations) | Free key | daily request cap | runs pause when the cap is hit and resume next run |
