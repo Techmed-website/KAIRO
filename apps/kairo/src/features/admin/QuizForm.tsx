@@ -5,6 +5,7 @@ import { subjectName } from '../../lib/subjects';
 import { friendlyError } from '../../lib/supabase';
 import type { CatalogSubject, SubjectCode } from '../../lib/types';
 import { toast } from '../../ui/components';
+import { PastePanel } from './PastePanel';
 import { StaffOnly } from './StaffOnly';
 import { fromLocalInput, quizDetail, saveQuiz, searchQuestions, toLocalInput, TYPE_LABEL, type QuizType, type SearchQuestion } from './data';
 import './admin.css';
@@ -141,7 +142,9 @@ export default function QuizForm() {
 
         <section className="card stack-sm">
           <div className="row-between"><h2>2 · Questions</h2><span className="badge num">{picked.length} chosen</span></div>
+          {!locked && <PastePanel subject={subject} onAdd={(qs) => setPicked((p) => [...p, ...qs.filter((q) => !p.some((x) => x.id === q.id))])} />}
           {!locked && <>
+            <p className="small muted">Or pick from the question bank:</p>
             <div className="chip-scroll">
               {SUBJECTS.map((s) => <button key={s} className="chip" aria-pressed={subject === s} onClick={() => { setSubject(s); setTopicId(''); }}>{subjectName(s)}</button>)}
             </div>

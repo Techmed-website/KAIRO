@@ -25,3 +25,10 @@
 .aq-res .rk { width: 2em; font-weight: 800; color: var(--accent); }
 .aq-res.rej { opacity: .6; }
 .aq-res .badge { margin-left: 6px; }
+/* Paste from tutors */
+.aq-paste { border: 1px dashed var(--border-strong); border-radius: var(--r-lg); padding: var(--s3); }
+.aq-paste summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.aq-paste[open] summary { margin-bottom: var(--s2); }
+.aq-paste-box { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.4; white-space: pre; overflow-x: auto; }
+.aq-paste-errors { color: var(--wrong, #e5534b); padding-left: 1.2em; margin: 0; display: grid; gap: 2px; }
+.aq-paste-preview { padding-left: 1.4em; margin: 0; display: grid; gap: var(--s2); max-height: 320px; overflow: auto; }
