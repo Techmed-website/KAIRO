@@ -54,7 +54,7 @@ marked with.
 **Change a date**
 - UTME day, Operation 100 end date, mock days: Supabase → Table Editor → schema `cbt` → `op100_config` → edit the
   row → Save. (If JAMB moves the exam, change `utme_date` and `end_date`. The Home countdown follows.)
-- Last day of the "TECHMED live classes" push (now 14 Dec 2026): `cbt` → `founder_settings` → `classes_push_until`.
+- Last day of the "TECHMED live classes" push (now 14 Mar 2027; set an earlier date to stop it sooner): `cbt` → `founder_settings` → `classes_push_until`.
 - Exam-integrity strictness: `cbt` → `integrity_config`. Student reviews: `cbt` → `voice_settings`.
   Referrals on/off: `cbt` → `referral_settings`.
 
