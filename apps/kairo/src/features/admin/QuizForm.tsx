@@ -5,8 +5,10 @@ import { subjectName } from '../../lib/subjects';
 import { friendlyError } from '../../lib/supabase';
 import type { CatalogSubject, SubjectCode } from '../../lib/types';
 import { toast } from '../../ui/components';
+import { PastePanel } from './PastePanel';
 import { StaffOnly } from './StaffOnly';
-import { fromLocalInput, quizDetail, saveQuiz, searchQuestions, toLocalInput, TYPE_LABEL, type QuizType, type SearchQuestion } from './data';
+import { quizAccess } from '../quizzes/data';
+import { fromLocalInput, quizDetail, saveQuiz, searchQuestions, setMembersOnly, toLocalInput, TYPE_LABEL, type QuizType, type SearchQuestion } from './data';
 import './admin.css';
 
 type Picked = Pick<SearchQuestion, 'id' | 'subject' | 'topic' | 'year' | 'stem'>;
@@ -48,6 +50,7 @@ export default function QuizForm() {
   const [passcode, setPasscode] = useState('');
   const [hadPasscode, setHadPasscode] = useState(false);
   const [passTouched, setPassTouched] = useState(false);
+  const [classOnly, setClassOnly] = useState<boolean | null>(null);   // null = not chosen: follows the quiz type
   const [prize, setPrize] = useState('');
   const [winners, setWinners] = useState('');
   // Result screen
@@ -71,6 +74,7 @@ export default function QuizForm() {
                 failImg: rc.fail?.image ?? '', failQuote: rc.fail?.quote ?? '' });
       setLocked(z.has_attempts);
     }).catch((e) => setErr(friendlyError(e)));
+    quizAccess(id).then((a) => setClassOnly(!!a?.members_only)).catch(() => {});
   }, [id]);
 
   const topics = useMemo(() => cat.find((s) => s.code === subject)?.topics ?? [], [cat, subject]);
@@ -109,17 +113,19 @@ export default function QuizForm() {
     const p: Record<string, unknown> = {
       id: id ?? undefined, type, title: title.trim(), description, subject: picked.every((q) => q.subject === picked[0].subject) ? picked[0].subject : null,
       opens_at: fromLocalInput(opensAt), closes_at: fromLocalInput(closesAt), attempts_allowed: attempts ? Number(attempts) : null,
-      guests_allowed: guests, prize_text: prize, max_winners: winners ? Number(winners) : null, result_config: rc, publish,
+      guests_allowed: guests && !membersOnly, prize_text: prize, max_winners: winners ? Number(winners) : null, result_config: rc, publish,
     };
     if (!locked) Object.assign(p, { question_ids: picked.map((q) => q.id), time_limit_sec: minutes ? Number(minutes) * 60 : null, ranked, shuffle: true });
     if (passTouched) p.passcode = passcode;
     try {
       const r = await saveQuiz(p);
+      await setMembersOnly(r.id, membersOnly);
       toast(r.status === 'draft' ? 'Draft saved' : r.status === 'scheduled' ? 'Scheduled' : 'Published');
       nav(`/editor/quizzes/${r.id}`, { replace: true });
     } catch (e) { setErr(friendlyError(e)); setBusy(false); }
   };
 
+  const membersOnly = classOnly ?? (type === 'weekly_drill' || type === 'mock');
   const willSchedule = opensAt && new Date(opensAt).getTime() > Date.now();
 
   return (
@@ -141,7 +147,9 @@ export default function QuizForm() {
 
         <section className="card stack-sm">
           <div className="row-between"><h2>2 · Questions</h2><span className="badge num">{picked.length} chosen</span></div>
+          {!locked && <PastePanel subject={subject} onAdd={(qs) => setPicked((p) => [...p, ...qs.filter((q) => !p.some((x) => x.id === q.id))])} />}
           {!locked && <>
+            <p className="small muted">Or pick from the question bank:</p>
             <div className="chip-scroll">
               {SUBJECTS.map((s) => <button key={s} className="chip" aria-pressed={subject === s} onClick={() => { setSubject(s); setTopicId(''); }}>{subjectName(s)}</button>)}
             </div>
@@ -196,7 +204,9 @@ export default function QuizForm() {
           <label className="field"><span>Opens (leave empty to open when you publish)</span><input className="input" type="datetime-local" value={opensAt} onChange={(e) => setOpensAt(e.target.value)} /></label>
           <label className="field"><span>Closes (optional)</span><input className="input" type="datetime-local" value={closesAt} onChange={(e) => setClosesAt(e.target.value)} /></label>
           <label className="toggle"><input type="checkbox" checked={ranked} disabled={locked} onChange={(e) => setRanked(e.target.checked)} /> Leaderboard (first attempt counts)</label>
-          <label className="toggle"><input type="checkbox" checked={guests} onChange={(e) => setGuests(e.target.checked)} /> Guests can play without an account</label>
+          <label className="toggle"><input type="checkbox" checked={membersOnly} onChange={(e) => setClassOnly(e.target.checked)} /> TECHMED paid class students only</label>
+          {membersOnly && <p className="small muted">Everyone sees it on KAIRO, but only students with an active class plan can take it. Others get a button to the pricing page, and it opens for them by itself once they pay.</p>}
+          {!membersOnly && <label className="toggle"><input type="checkbox" checked={guests} onChange={(e) => setGuests(e.target.checked)} /> Guests can play without an account</label>}
           <label className="field"><span>Attempts allowed (empty = unlimited)</span><input className="input" inputMode="numeric" value={attempts} onChange={(e) => setAttempts(e.target.value)} /></label>
           <label className="field"><span>Passcode {hadPasscode && !passTouched ? '(set; type a new one to change, or clear it)' : '(optional, makes it private)'}</span>
             <input className="input" value={passcode} placeholder={hadPasscode && !passTouched ? '••••••' : ''} onChange={(e) => { setPasscode(e.target.value); setPassTouched(true); }} /></label>

@@ -1,0 +1,39 @@
+name: Nightly database backup
+
+# Supabase's free plan keeps no backups. This makes one every night and keeps the last 14 as private downloads
+# under Actions → this workflow → a run → Artifacts. Restore: see docs/RUNNING-WITHOUT-AI.md.
+#
+# One-time setup (no code): GitHub → this repository → Settings → Secrets and variables → Actions → New repository
+# secret, name SUPABASE_DB_URL, value = Supabase dashboard → Connect → "Session pooler" connection string, with your
+# database password filled in. Scheduled runs only start once this file is on the default branch (main).
+on:
+  schedule:
+    - cron: '17 2 * * *'   # 03:17 Lagos, the quietest hour
+  workflow_dispatch: {}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check the secret is set
+        env: { DB_URL: '${{ secrets.SUPABASE_DB_URL }}' }
+        run: |
+          if [ -z "$DB_URL" ]; then echo "::error::Add the SUPABASE_DB_URL secret first (see the top of this file)."; exit 1; fi
+      - name: Dump the database (Postgres 17 tools)
+        env: { DB_URL: '${{ secrets.SUPABASE_DB_URL }}' }
+        run: |
+          mkdir -p backup
+          stamp=$(date -u +%Y-%m-%d)
+          # Schemas TECHMED owns: cbt (KAIRO), public (website), auth (accounts). Data and structure, compressed.
+          docker run --rm -e DB_URL -v "$PWD/backup:/out" postgres:17 \
+            sh -c 'pg_dump "$DB_URL" --format=custom --compress=9 --no-owner --no-privileges \
+                   --schema=cbt --schema=public --schema=auth --file=/out/techmed-'"$stamp"'.dump'
+          ls -lh backup
+          test -s backup/techmed-$stamp.dump
+      - uses: actions/upload-artifact@v4
+        with:
+          name: techmed-db-${{ github.run_id }}
+          path: backup/*.dump
+          retention-days: 14
+          if-no-files-found: error

@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { friendlyError } from '../../lib/supabase';
 import { toast } from '../../ui/components';
 import { IcShare } from '../../ui/icons';
-import { day, loadQuiz, mins, mmss, quizState, split } from './data';
+import { ClassLock } from './ClassLock';
+import { day, loadQuiz, mins, mmss, quizAccess, quizState, split, type QuizAccess } from './data';
 import './quizzes.css';
 import { cachedFetch, readCache } from '../../lib/cache';
 
@@ -12,6 +13,8 @@ export default function QuizPage() {
   const { id = '' } = useParams();
   const [q, setQ] = useState<Awaited<ReturnType<typeof loadQuiz>> | undefined>(() => readCache<Awaited<ReturnType<typeof loadQuiz>>>(`quiz:${id}`)?.value);
   const [err, setErr] = useState('');
+  const [access, setAccess] = useState<QuizAccess | null>(null);
+  useEffect(() => { quizAccess(id).then(setAccess).catch(() => setAccess(null)); }, [id]);
   useEffect(() => {
     cachedFetch(`quiz:${id}`, () => loadQuiz(id)).then(setQ).catch((e) => { setErr(friendlyError(e)); setQ((x) => x ?? null); });
   }, [id]);
@@ -41,7 +44,7 @@ export default function QuizPage() {
         {t.sub && <p className="lead">{t.sub}</p>}
         <div className="qz-chips">
           <span>{q.question_count} questions</span><span>{mins(q.time_limit_sec)}</span>
-          <span>{q.players} played</span>{q.has_passcode && <span>🔐 private</span>}
+          <span>{q.players} played</span>{q.has_passcode && <span>🔐 private</span>}{access?.members_only && <span>🎓 TECHMED classes</span>}
         </div>
       </div>
       {q.prize_text && <p className="card qz-prize">🏆 <b>{q.prize_text}</b>{q.max_winners ? ` · top ${q.max_winners} win` : ''}</p>}
@@ -56,7 +59,8 @@ export default function QuizPage() {
       )}
 
       <div className="stack-sm">
-        {st === 'open' && (me?.in_progress_id
+        {st === 'open' && access?.members_only && !access.allowed && <ClassLock quizId={q.id} signedIn={access.signed_in} />}
+        {st === 'open' && !(access?.members_only && !access.allowed) && (me?.in_progress_id
           ? <Link className="btn btn-accent btn-lg btn-block" to={`/q/${q.id}`}>Continue your attempt</Link>
           : <Link className="btn btn-accent btn-lg btn-block" to={`/q/${q.id}`}>{me?.best != null ? 'Retake (practice)' : 'Start quiz'}</Link>)}
         {st === 'soon' && <p className="card">Opens {day(q.opens_at)}. Come back then.</p>}

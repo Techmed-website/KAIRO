@@ -10,7 +10,7 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
 
 export type QuizType = 'challenge' | 'topic_test' | 'weekly_drill' | 'mock' | 'daily_quiz';
 export const TYPE_LABEL: Record<string, string> = {
-  challenge: 'Challenge', topic_test: 'Topic test', weekly_drill: 'Weekly drill', mock: 'Mock exam', daily_quiz: 'Daily quiz',
+  challenge: 'Challenge', topic_test: 'Topic test', weekly_drill: 'Weekly quiz', mock: 'Monthly mock', daily_quiz: 'Daily quiz',
 };
 
 export interface AdminQuizRow {
@@ -76,3 +76,11 @@ export const toLocalInput = (iso: string | null) => {
 };
 export const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : null);
 export const fmt = (iso: string | null) => iso ? new Date(iso).toLocaleString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }) : '—';
+
+/** Save tutors' pasted questions (kept out of practice) and get them back ready to add to a quiz. */
+export const pasteQuestions = (subject: SubjectCode, questions: { stem: string; options: string[]; correct: string; explanation: string | null }[]) =>
+  rpc<{ added: number; reused: number; questions: Pick<SearchQuestion, 'id' | 'subject' | 'topic' | 'year' | 'stem'>[] }>(
+    'admin_paste_questions', { p_subject: subject, p_questions: questions });
+
+/** Paid-class-only switch for a quiz (cbt.admin_set_members_only); read back with quizAccess from ../quizzes/data. */
+export const setMembersOnly = (id: string, on: boolean) => rpc<{ id: string; members_only: boolean }>('admin_set_members_only', { p_id: id, p_on: on });
