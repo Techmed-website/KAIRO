@@ -14,10 +14,10 @@ export type IntegritySettings = { focus_guard: boolean; max_leaves: number };
 const FALLBACK: IntegritySettings = { focus_guard: true, max_leaves: 3 };
 const KEY = 'kairo:integrity';
 
-/** Which papers are guarded: CBT mocks, the daily Builder quiz, challenges, Operation 100 and anything ranked. */
+/** Which papers are guarded: CBT mocks, the daily Builder quiz, challenges, Rapid Fire, Operation 100 and anything ranked. */
 export function isGuarded(att: Pick<LocalAttempt, 'type' | 'title'>, a?: Pick<Assessment, 'ranked' | 'event_config'> | null): boolean {
   if (a?.event_config?.log_tab_switch === false) return false; // a giveaway set up without the guard
-  return att.type === 'mock' || att.type === 'daily_quiz' || att.type === 'challenge'
+  return att.type === 'mock' || att.type === 'daily_quiz' || att.type === 'challenge' || att.type === 'rapid_fire'
     || !!a?.ranked || (att.title ?? '').startsWith('Operation 100');
 }
 

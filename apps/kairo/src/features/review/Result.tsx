@@ -44,7 +44,11 @@ export default function Result() {
   const [prog, setProg] = useState<Progress | null>(null);
 
   useEffect(() => {
-    loadReview(id).then((r) => { setD(r); setAtt(r?.attempt ?? null); }).catch((e) => setErr(friendlyError(e)));
+    db.attempts.get(id).then((a) => { if (a?.type === 'rapid_fire') nav(`/rf/${id}/result`, { replace: true }); });
+    loadReview(id).then((r) => {
+      if (r?.type === 'rapid_fire') { nav(`/rf/${id}/result`, { replace: true }); return; }
+      setD(r); setAtt(r?.attempt ?? null);
+    }).catch((e) => setErr(friendlyError(e)));
     topicNames().then(setNames);
     kvGet<boolean>('starter-done').then((v) => setFirstRun(!v));
     return onSyncChange(() => db.attempts.get(id).then((a) => {
