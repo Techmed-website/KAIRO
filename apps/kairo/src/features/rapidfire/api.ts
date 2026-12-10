@@ -10,10 +10,12 @@ import { cbt } from '../../lib/supabase';
 import type { OptionKey, PaperQuestion, SubjectCode } from '../../lib/types';
 
 /** What the server says about a run (never includes answers). */
+export type RfMode = 'endless' | 'paper';
 export interface RfState {
-  attempt_id: string; pos: number; total: number;
+  attempt_id: string; mode: RfMode; pos: number; total: number;
   correct: number; wrong: number; timeouts: number; skips: number; skips_left: number;
-  lives: number; lives_left: number; points: number; level: number; clock_sec: number; next_level_at: number;
+  /** null in Full paper mode (no lives). */
+  lives: number | null; lives_left: number | null; points: number; level: number; clock_sec: number; next_level_at: number;
   streak: number; best_streak: number; fast: number; avg_correct_ms: number | null;
   /** Time already spent on the current question (so reloading the page does not reset the clock). */
   elapsed_ms: number | null;
@@ -25,12 +27,14 @@ export interface RfState {
 
 export interface RfRules {
   lives: number; free_skips: number; start_clock_sec: number; clock_step_sec: number; min_clock_sec: number;
-  correct_per_level: number; base_points: number; fast_bonus_points: number; xp_per_level: number; xp_day_cap: number; run_length: number;
+  correct_per_level: number; base_points: number; fast_bonus_points: number; xp_per_level: number; xp_day_cap: number;
+  /** Full paper mode length (180). */ run_length: number; /** Endless: questions added at a time. */ batch_size: number;
 }
 export interface BoardRow { rank: number; name: string; points: number; level: number; correct: number; is_me: boolean }
 export interface Board { participants: number; rows: BoardRow[]; me: { rank: number; points: number; level: number } | null }
 export interface RfHome {
   rules: RfRules; best_all: number | null; best_week: number | null; best_level: number | null; runs: number;
+  best_paper: number | null; best_paper_correct: number | null;
   last_subjects: SubjectCode[] | null; unfinished: string | null; board: Board;
 }
 export interface Move { q: string; o: 'c' | 'w' | 't' | 's'; ms: number; pts: number }
@@ -42,7 +46,7 @@ export interface RfResult extends RfState {
   challengers: { name: string; points: number; beat: boolean }[];
 }
 export interface ChallengeCard {
-  attempt_id: string; name: string; points: number; level: number; correct: number; pos: number; best_streak: number;
+  attempt_id: string; mode: RfMode; name: string; points: number; level: number; correct: number; pos: number; best_streak: number;
   subjects: SubjectCode[]; ended: boolean; avg_correct_ms: number | null; players: number;
 }
 export interface ReviewItem {
@@ -64,7 +68,7 @@ async function startRun(body: Record<string, unknown>): Promise<string> {
   await rpc<RfState>('rf_begin', { p_attempt: id });
   return id;
 }
-export const newRun = (subjects: SubjectCode[]) => startRun({ subjects });
+export const newRun = (subjects: SubjectCode[], mode: RfMode = 'endless') => startRun({ subjects, mode });
 export const acceptChallenge = (attemptId: string) => startRun({ challenge: attemptId });
 
 export const begin = (id: string) => rpc<RfState>('rf_begin', { p_attempt: id });
@@ -101,6 +105,19 @@ export async function markDone(id: string, st: Pick<RfState, 'correct' | 'pos' |
   }).catch(() => {});
 }
 
+/** Endless: fetch the questions the server added after position `after` and keep them on the phone. */
+export async function fetchMore(id: string, after: number): Promise<PaperQuestion[]> {
+  const more = await rpc<PaperQuestion[]>('rf_questions', { p_attempt: id, p_after: after });
+  const a = await db.attempts.get(id);
+  const p = a && await db.papers.get(a.assessment_id);
+  if (p && more.length) {
+    const have = new Set(p.questions.map((q) => q.id));
+    p.questions = [...p.questions, ...more.filter((q) => !have.has(q.id))];
+    await db.papers.put(p);
+  }
+  return more;
+}
+
 export async function localPaper(id: string): Promise<PaperQuestion[] | null> {
   const a = await db.attempts.get(id);
   if (!a) return null;
@@ -109,9 +126,9 @@ export async function localPaper(id: string): Promise<PaperQuestion[] | null> {
 }
 
 /** Plain words for the end of a run. */
-export function endLine(s: Pick<RfState, 'end_reason' | 'pos' | 'total'>): string {
+export function endLine(s: Pick<RfState, 'end_reason' | 'pos' | 'total' | 'mode'>): string {
   switch (s.end_reason) {
-    case 'finished': return `You went the full distance: ${s.total} questions. That is a whole UTME paper.`;
+    case 'finished': return s.mode === 'paper' ? `You finished all ${s.total} questions. That is a whole UTME paper.` : `You answered every question we had for these subjects (${s.pos}). Legend.`;
     case 'lives': return `Out of lives at question ${s.pos}.`;
     case 'left': return 'The run ended because you left the screen. It does not go on the board.';
     default: return `You ended the run at question ${s.pos}.`;

@@ -85,3 +85,13 @@
 .gm-card > svg:first-child { width: 30px; height: 30px; color: var(--gold-500); }
 .gm-card .gm-best { font-size: 12px; color: var(--gold-500); font-weight: 700; }
 .gm-card:active { transform: scale(.985); }
+/* New question slides in; the verdict pops. */
+.rf-slide { animation: rf-in .18s ease-out; }
+.rf-verdict { animation: rf-pop .25s ease-out; }
+@keyframes rf-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@keyframes rf-pop { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rf-slide, .rf-verdict { animation: none; } }
+.rf-modes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.rf-mode { text-align: left; padding: var(--s3); border-radius: var(--r-md); border: 2px solid var(--border); background: var(--surface); display: grid; gap: 2px; color: inherit; font: inherit; cursor: pointer; }
+.rf-mode[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+.rf-mode b { font-size: var(--fs-md, 1rem); }

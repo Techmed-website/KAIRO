@@ -3,10 +3,10 @@
  * Shared as a picture where the phone allows it (Android Chrome does); otherwise it downloads and opens WhatsApp.
  * The link inside opens the same questions for the friend ("beat my score"), and works without an account.
  */
-export interface RfCard { points: number; level: number; correct: number; avgSec: string; streak: number; record: boolean; url: string; name: string }
+export interface RfCard { points: number; level: number; correct: number; avgSec: string; streak: number; record: boolean; paper?: boolean; url: string; name: string }
 
 export function shareText(c: RfCard): string {
-  return `⚡ I scored ${c.points.toLocaleString()} points in KAIRO Rapid Fire (level ${c.level}, ${c.correct} right). `
+  return `⚡ I scored ${c.points.toLocaleString()} points in KAIRO Rapid Fire (${c.paper ? 'full UTME paper' : `level ${c.level}`}, ${c.correct} right). `
     + `Same questions, same clock. Can you beat me? Every answer comes with a full explanation.\n${c.url}`;
 }
 

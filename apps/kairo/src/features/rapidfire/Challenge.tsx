@@ -70,8 +70,10 @@ export default function Challenge() {
       </section>
       <ul className="card rf-rules">
         <li>The <b>same questions</b> {first} got, in the same order. Fair fight.</li>
-        <li>40 seconds a question, getting faster every 10 right answers. Right and fast scores most; wrong scores nothing.</li>
-        <li>3 lives and 2 free skips. Leaving the screen counts against you.</li>
+        <li>40 seconds a question, getting faster as you level up. Right and fast scores most; wrong scores nothing.</li>
+        {c.mode === 'paper'
+          ? <li>A full {c.pos}-question paper, no lives, 2 free skips. Leaving the screen counts against you.</li>
+          : <li>3 lives and 2 free skips. Leaving the screen counts against you.</li>}
         <li>After the run: your score against {first}'s, and the full explanation for your mistakes.</li>
       </ul>
       {err && <p className="error" role="alert">{err}</p>}

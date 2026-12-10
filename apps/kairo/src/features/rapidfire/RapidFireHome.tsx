@@ -6,7 +6,7 @@ import type { SubjectCode } from '../../lib/types';
 import { Spinner, Tabs, toast } from '../../ui/components';
 import { IcBack, IcBolt, IcTrophy } from '../../ui/icons';
 import { SUBJECT_ICONS } from '../../ui/subjectIcons';
-import { loadBoard, loadHome, newRun, type Board, type RfHome } from './api';
+import { loadBoard, loadHome, newRun, type Board, type RfHome, type RfMode } from './api';
 import { BoardList } from './BoardList';
 import './rapidfire.css';
 
@@ -21,6 +21,7 @@ export default function RapidFireHome() {
   const [err, setErr] = useState('');
   const [picked, setPicked] = useState<SubjectCode[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<RfMode>('endless');
   const [period, setPeriod] = useState<'week' | 'all'>('week');
   const [board, setBoard] = useState<Board | null>(null);
 
@@ -42,7 +43,7 @@ export default function RapidFireHome() {
   const go = async () => {
     if (!picked?.length) return;
     setBusy(true);
-    try { nav(`/rf/${await newRun(picked)}`); }
+    try { nav(`/rf/${await newRun(picked, mode)}`); }
     catch (e) { toast(friendlyError(e)); setBusy(false); }
   };
 
@@ -63,20 +64,35 @@ export default function RapidFireHome() {
           <div><b>{home.best_level ?? '–'}</b><span>Best level</span></div>
           <div><b>{home.board.me ? `#${home.board.me.rank}` : '–'}</b><span>This week</span></div>
         </div>
+        {home.best_paper != null && <p className="small">Full paper best: <b className="num">{home.best_paper.toLocaleString()}</b> points</p>}
       </section>
 
       {home.unfinished && (
         <Link to={`/rf/${home.unfinished}`} className="btn btn-block">You have a run going. Continue it (the clock kept running)</Link>
       )}
 
+      <section className="stack-sm" aria-labelledby="rf-mode">
+        <h2 id="rf-mode" className="rf-h2">Choose your run</h2>
+        <div className="rf-modes">
+          <button type="button" className="rf-mode" aria-pressed={mode === 'endless'} onClick={() => setMode('endless')}>
+            <b>🔥 Endless</b><span className="small muted">{r.lives} lives. No end. How far can you go? Counts on the board.</span>
+          </button>
+          <button type="button" className="rf-mode" aria-pressed={mode === 'paper'} onClick={() => setMode('paper')}>
+            <b>📝 Full paper</b><span className="small muted">{r.run_length} questions, no lives. Build real UTME stamina.</span>
+          </button>
+        </div>
+      </section>
+
       <section className="card stack-sm">
         <h2 className="rf-h2">How it works</h2>
         <ul className="rf-rules">
-          <li><b>{r.start_clock_sec} seconds</b> a question to start: real UTME pace. Every {r.correct_per_level} right answers, you level up and the clock drops by {r.clock_step_sec} s.</li>
+          <li><b>{r.start_clock_sec} seconds</b> a question to start: real UTME pace. Every {r.correct_per_level} right answers, you level up and the clock drops by {r.clock_step_sec} s (never below {r.min_clock_sec} s).</li>
           <li><b>Right and fast</b> scores most. Points are multiplied by your level. A wrong answer scores nothing.</li>
-          <li><b>{r.lives} lives.</b> A wrong answer or running out of time costs one. You get {r.free_skips} free skips, so use them on the hard ones.</li>
+          {mode === 'endless'
+            ? <li><b>{r.lives} lives.</b> A wrong answer or running out of time costs one. The run goes on until your lives are gone.</li>
+            : <li><b>No lives.</b> All {r.run_length} questions, like the real paper. Mistakes cost points, not the run.</li>}
+          <li><b>{r.free_skips} free skips.</b> Save them for the really hard ones. We show you later which skips you could have got.</li>
           <li><b>Every mistake teaches.</b> After the run you get the full explanation for each one.</li>
-          <li>Go all {r.run_length} questions and you have done a full UTME paper.</li>
         </ul>
       </section>
 
@@ -95,15 +111,15 @@ export default function RapidFireHome() {
       </section>
 
       <button className="btn btn-accent btn-lg btn-block" onClick={go} disabled={busy}>
-        {busy ? 'Loading your questions…' : 'Start Rapid Fire'}
+        {busy ? 'Loading your questions…' : mode === 'endless' ? 'Start Endless run' : `Start ${r.run_length}-question paper`}
       </button>
       <p className="muted small rf-center">Needs internet while you play. Leaving the screen counts against you.</p>
 
       <section className="stack-sm" aria-labelledby="rf-board">
-        <div className="sec-head"><h2 id="rf-board"><IcTrophy aria-hidden="true" width={18} height={18} /> Rapid Fire board</h2></div>
+        <div className="sec-head"><h2 id="rf-board"><IcTrophy aria-hidden="true" width={18} height={18} /> Endless board</h2></div>
         <Tabs value={period} onChange={setPeriod} label="Board period" items={[{ value: 'week', label: 'This week' }, { value: 'all', label: 'All time' }]} />
         {board ? <BoardList board={board} /> : <Spinner label="Loading the board" />}
-        <p className="muted small">Your best run counts. Your own runs only (challenges are head-to-head). Runs where you left the screen do not count.</p>
+        <p className="muted small">Your best Endless run counts. Your own runs only (challenges are head-to-head). Runs where you left the screen do not count.</p>
       </section>
     </div>
   );

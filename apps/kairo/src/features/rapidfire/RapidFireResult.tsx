@@ -62,13 +62,13 @@ export default function RapidFireResult() {
   const url = `${location.origin}/rf/c/${id}`;
   const share = async () => {
     setBusy('share');
-    try { await shareRfCard({ points: r.points, level: r.level, correct: r.correct, avgSec: secs(r.avg_correct_ms), streak: r.best_streak, record: r.is_record, url, name: r.name.split(' ')[0] }); }
+    try { await shareRfCard({ points: r.points, level: r.level, correct: r.correct, avgSec: secs(r.avg_correct_ms), streak: r.best_streak, record: r.is_record, paper: r.mode === 'paper', url, name: r.name.split(' ')[0] }); }
     catch { toast('Could not make the picture. Copy the link instead.'); }
     setBusy('');
   };
   const again = async () => {
     setBusy('again');
-    try { nav(`/rf/${await newRun(r.subjects)}`); } catch (e) { toast(friendlyError(e)); setBusy(''); }
+    try { nav(`/rf/${await newRun(r.subjects, r.mode)}`); } catch (e) { toast(friendlyError(e)); setBusy(''); }
   };
   const retry = async () => {
     setBusy('retry');
