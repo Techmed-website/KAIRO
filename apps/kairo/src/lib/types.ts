@@ -15,7 +15,7 @@ export interface PaperQuestion {
 export interface ResultBand { image?: string; quote?: string }
 export interface ResultConfig { pass_mark?: number; pass?: ResultBand; neutral?: ResultBand; fail?: ResultBand }
 export interface Assessment {
-  id: string; type: 'practice' | 'topic_test' | 'daily_quiz' | 'weekly_drill' | 'mock' | 'challenge';
+  id: string; type: 'practice' | 'topic_test' | 'daily_quiz' | 'weekly_drill' | 'mock' | 'challenge' | 'rapid_fire';
   title: string; time_limit_sec: number | null;
   answers_visibility: 'per_question' | 'after_submit' | 'after_close'; ranked: boolean;
   slug?: string | null; day_number?: number | null; topic_label?: string | null; subject_id?: number | null;

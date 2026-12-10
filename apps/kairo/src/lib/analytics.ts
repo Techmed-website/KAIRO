@@ -20,7 +20,7 @@ export type EventName =
 export type Feature =
   | 'home' | 'quiz_hub' | 'daily_quiz' | 'challenge' | 'practice_hub' | 'question_bank' | 'topic_practice' | 'year_practice'
   | 'custom_practice' | 'mock' | 'review_retry' | 'offline' | 'results' | 'leaderboard' | 'profile' | 'planner' | 'syllabus'
-  | 'onboarding' | 'landing';
+  | 'onboarding' | 'landing' | 'rapid_fire';
 
 interface QueuedEvent {
   id: string; name: EventName; feature?: Feature; entity_id?: string; subject?: string; props?: Record<string, string | number | boolean>;

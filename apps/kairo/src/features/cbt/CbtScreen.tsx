@@ -45,6 +45,7 @@ export default function CbtScreen() {
     (async () => {
       const a = await db.attempts.get(id);
       if (!a) { nav('/', { replace: true }); return; }
+      if (a.type === 'rapid_fire') { nav(a.status === 'submitted' ? `/rf/${id}/result` : `/rf/${id}`, { replace: true }); return; }
       if (a.status === 'submitted') { nav(`/result/${id}`, { replace: true }); return; }
       const p = await db.papers.get(a.assessment_id);
       if (!p) { nav('/', { replace: true }); return; }

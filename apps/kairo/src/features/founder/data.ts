@@ -141,7 +141,7 @@ export const FEATURE_LABEL: Record<string, string> = {
   home: 'Home', quiz_hub: 'Quizzes tab', daily_quiz: 'Daily Builder Quiz', challenge: 'Challenge', practice_hub: 'Practice hub',
   question_bank: 'Question bank', topic_practice: 'Topic practice', year_practice: 'Year practice', custom_practice: 'Custom practice',
   mock: 'JAMB mock', review_retry: 'Retry / review', offline: 'Offline packs', results: 'Results', leaderboard: 'Leaderboard',
-  profile: 'Profile', planner: 'Study planner', syllabus: 'Syllabus', onboarding: 'Onboarding', landing: 'Welcome screen',
+  profile: 'Profile', planner: 'Study planner', syllabus: 'Syllabus', onboarding: 'Onboarding', landing: 'Welcome screen', rapid_fire: 'Rapid Fire',
 };
 export const SUBJECT_LABEL: Record<string, string> = { ENG: 'English', MTH: 'Mathematics', PHY: 'Physics', CHM: 'Chemistry', BIO: 'Biology' };
 const what = (f: string | null) => (f ? FEATURE_LABEL[f] ?? f : 'KAIRO');

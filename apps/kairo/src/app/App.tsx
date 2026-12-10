@@ -61,6 +61,10 @@ const Wrapped = lazy(() => import('../features/wrapped/Wrapped'));
 const PublicWrapped = lazy(() => import('../features/wrapped/Pages').then((m) => ({ default: m.PublicWrappedPage })));
 const FiWrapped = lazy(() => import('../features/wrapped/Pages'));
 const Recap = lazy(() => import('../features/recap/Recap'));
+const RapidFireHome = lazy(() => import('../features/rapidfire/RapidFireHome'));
+const RapidFirePlay = lazy(() => import('../features/rapidfire/RapidFirePlay'));
+const RapidFireResult = lazy(() => import('../features/rapidfire/RapidFireResult'));
+const RapidFireChallenge = lazy(() => import('../features/rapidfire/Challenge'));
 const Op100 = lazy(() => import('../features/op100/Op100'));
 const Op100Report = lazy(() => import('../features/op100/Report'));
 const Op100Return = lazy(() => import('../features/op100/PayReturn'));
@@ -77,7 +81,7 @@ const FiStudents = lazy(() => import('../features/founder/Students'));
 export const needsSetup = (p: ReturnType<typeof useAuth>['profile']) => !p || !p.exam_year || (p.subjects?.length ?? 0) < 4;
 
 /** Screens a guest (anonymous session from a shared quiz link) may see: the quiz, its result and its review. */
-const GUEST_PATHS = /^\/(cbt|result|review|rank|quiz)\/|^\/quizzes\/?$/;
+const GUEST_PATHS = /^\/(cbt|result|review|rank|quiz|rf)\/|^\/quizzes\/?$/;
 export const isGuest = (s: ReturnType<typeof useAuth>['session']) => !!s?.user?.is_anonymous;
 
 function Private({ children, allowSetup = false }: { children: ReactNode; allowSetup?: boolean }) {
@@ -122,6 +126,9 @@ export function App() {
           <Route path="/install" element={<Private><Install /></Private>} />
           <Route path="/cbt/:id" element={<Private><Cbt /></Private>} />
           <Route path="/q/:id" element={<OpenQuiz />} />
+          {/* Rapid Fire: the run and its result are full screen; the challenge link is open to anyone. */}
+          <Route path="/rf/c/:id" element={<RapidFireChallenge />} />
+          <Route path="/rf/:id" element={<Private><RapidFirePlay /></Private>} />
           <Route path="/event/:slug" element={<EventPage />} />
           <Route path="/event/:slug/leaderboard" element={<EventBoard />} />
           <Route path="/r/:code" element={<RefLanding />} />
@@ -135,6 +142,8 @@ export function App() {
             <Route path="/practice/mixed" element={<Mixed />} />
             <Route path="/practice/mock" element={<Mock />} />
             <Route path="/practice/offline" element={<Offline />} />
+            <Route path="/play/rapid-fire" element={<RapidFireHome />} />
+            <Route path="/rf/:id/result" element={<RapidFireResult />} />
             <Route path="/practice/:code" element={<SubjectPractice />} />
             <Route path="/planner" element={<Planner />} />
             <Route path="/syllabus" element={<Syllabus />} />

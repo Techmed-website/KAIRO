@@ -6,6 +6,7 @@ import type { CatalogSubject, LocalAttempt, SubjectCode } from '../../lib/types'
 import { IcArrowRight, IcBolt, IcClipboard, IcDownload, IcHistory, IcNext, IcSliders } from '../../ui/icons';
 import { SUBJECT_ICONS } from '../../ui/subjectIcons';
 import { BANK_ORDER, CatalogError, Skel, useCatalog, useStart, useTopicStats } from './common';
+import { GameModes } from '../rapidfire/GameModes';
 
 interface Recent { a: LocalAttempt; pct: number | null }
 
@@ -49,6 +50,8 @@ export default function PracticeHub() {
         <h2>What would you like to practise?</h2>
         <p className="muted">Choose your learning mode and keep building.</p>
       </section>
+
+      <GameModes />
 
       <section className="mock-hero" aria-labelledby="h-mock">
         <div className="row-between"><span className="pill-gold">Exam simulation</span><span className="mock-ic" aria-hidden="true"><IcClipboard /></span></div>
