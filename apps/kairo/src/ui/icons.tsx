@@ -1,7 +1,10 @@
 // Small inline icon set (stroke icons, 24px grid). Kept here so no icon library ships.
+// Every icon defaults to 1em (the size of the text around it). Without a size an inline SVG stretches to
+// fill its container: that is how the Home flame and "Continue" arrow blew up to card width. Any CSS width/height
+// still wins over these attributes, so sized icons are unchanged.
 import type { SVGProps } from 'react';
 const P = (d: string) => (p: SVGProps<SVGSVGElement>) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d={d} /></svg>
+  <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d={d} /></svg>
 );
 export const IcBack = P('M15 18l-6-6 6-6');
 export const IcNext = P('M9 18l6-6-6-6');
@@ -57,6 +60,7 @@ export const IcLock = P('M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3');
 export const IcTrendUp = P('M3 17l6-6 4 4 8-8M15 7h6v6');
 export const IcCalendarCheck = P('M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M9 15.5l2 2 4-4');
 export const IcGear = P('M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z');
+export const IcSwords = P('M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5L18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2');
 export const IcShield = P('M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4');
 export const IcLogout = P('M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10');
 export const IcArrowUp = P('M12 19V5M6 11l6-6 6 6');

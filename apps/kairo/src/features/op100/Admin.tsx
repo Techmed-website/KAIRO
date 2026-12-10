@@ -116,6 +116,6 @@ function spotlightText(s: Spot) {
     if (x.streaks.length) lines.push(`Longest streaks: ${x.streaks.map((r) => `${r.name} (${r.days})`).join(', ')}`);
     lines.push('');
   }
-  lines.push('Showing up every day is the win. See you at 6:00 am. 💪');
+  lines.push('Showing up every day is the win. Tomorrow’s set opens at midnight. 💪');
   return lines.join('\n');
 }

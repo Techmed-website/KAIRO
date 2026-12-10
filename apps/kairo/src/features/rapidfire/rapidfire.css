@@ -95,3 +95,37 @@
 .rf-mode { text-align: left; padding: var(--s3); border-radius: var(--r-md); border: 2px solid var(--border); background: var(--surface); display: grid; gap: 2px; color: inherit; font: inherit; cursor: pointer; }
 .rf-mode[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
 .rf-mode b { font-size: var(--fs-md, 1rem); }
+
+/* BOSS BATTLE */
+.boss-hero { background: radial-gradient(120% 120% at 90% 0%, #6b1f3a 0%, #3a0f2a 55%, #1a0716 100%); }
+.boss-card { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s3); align-items: center; width: 100%; padding: var(--s3) var(--s4);
+  border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--tint, var(--wrong));
+  color: var(--heading); font: inherit; text-align: left; cursor: pointer; }
+.boss-card .grow { display: grid; gap: 2px; min-width: 0; }
+.boss-card:active { transform: scale(.985); }
+.boss-face { font-size: 28px; line-height: 1; }
+.boss-go { padding: 6px 14px; border-radius: var(--r-pill); background: var(--wrong); color: #fff; font-weight: 800; }
+.boss-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.boss-list button { display: flex; width: 100%; gap: var(--s2); align-items: center; padding: 10px var(--s3); border-radius: var(--r-md);
+  background: var(--surface); border: 1px solid var(--border); color: var(--heading); font: inherit; text-align: left; cursor: pointer; }
+.boss-list .badge.low { background: var(--wrong-bg); color: var(--wrong); }
+.boss-won { width: 16px; height: 16px; color: var(--gold-ic); vertical-align: -2px; }
+/* The boss's health bar during a fight */
+.boss-bar { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s2); align-items: center; padding: var(--s2) var(--s3);
+  border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--border); }
+.boss-bar .nm { font-weight: 700; color: var(--heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+.boss-hp { height: 12px; border-radius: var(--r-pill); background: var(--sunken); overflow: hidden; }
+.boss-hp i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #e0464b, #f08a3c); transition: width .3s var(--ease); }
+.boss-bar.hit { animation: boss-shake .35s ease-out; }
+@keyframes boss-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+/* Result */
+.boss-result { display: grid; justify-items: center; text-align: center; gap: var(--s2); padding: var(--s5) var(--s4); border-radius: var(--r-xl);
+  background: var(--surface); border: 2px solid var(--border); }
+.boss-result.won { border-color: var(--gold-500); background: radial-gradient(120% 80% at 50% 0%, rgba(201, 162, 39, .18), transparent 70%), var(--surface); }
+.boss-result .big { font-size: 56px; line-height: 1; }
+.boss-result h1 { margin: 0; font-size: var(--fs-xl); }
+.boss-result p { margin: 0; }
+.boss-result .boss-hp { width: 100%; max-width: 280px; }
+@media (prefers-reduced-motion: reduce) { .boss-bar.hit { animation: none; } .boss-hp i { transition: none; } }
+.gm-card.gm-boss { background: linear-gradient(135deg, #5a1832 0%, #2a0c22 100%); }
+.gm-card.gm-flash { background: linear-gradient(135deg, #1d4e5a 0%, #0f2a36 100%); }

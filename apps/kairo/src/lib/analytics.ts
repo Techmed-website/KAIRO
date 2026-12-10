@@ -20,7 +20,7 @@ export type EventName =
 export type Feature =
   | 'home' | 'quiz_hub' | 'daily_quiz' | 'challenge' | 'practice_hub' | 'question_bank' | 'topic_practice' | 'year_practice'
   | 'custom_practice' | 'mock' | 'review_retry' | 'offline' | 'results' | 'leaderboard' | 'profile' | 'planner' | 'syllabus'
-  | 'onboarding' | 'landing' | 'rapid_fire';
+  | 'onboarding' | 'landing' | 'rapid_fire' | 'flashcards' | 'boss_battle';
 
 interface QueuedEvent {
   id: string; name: EventName; feature?: Feature; entity_id?: string; subject?: string; props?: Record<string, string | number | boolean>;
@@ -148,6 +148,9 @@ export function routeFeature(pathname: string): { path: string; feature: Feature
   if (p === '/leaderboard') return { path: p, feature: 'leaderboard' };
   if ((r = m(/^\/rank\/([^/]+)$/))) return { path: '/rank/:id', feature: 'leaderboard', entity: r[1] };
   if (/^\/(profile|achievements)(\/|$)/.test(p)) return { path: p.startsWith('/achievements') ? '/achievements' : '/profile', feature: 'profile' };
+  if (p === '/flashcards' || p === '/flashcards/go') return { path: p, feature: 'flashcards' };
+  if (p === '/play/boss') return { path: p, feature: 'boss_battle' };
+  if (p === '/play/rapid-fire') return { path: p, feature: 'rapid_fire' };
   if (p === '/planner') return { path: p, feature: 'planner' };
   if (/^\/syllabus(\/|$)/.test(p)) return { path: '/syllabus', feature: 'syllabus' };
   if (/^\/(setup|tour|starter|install)$/.test(p)) return { path: p, feature: 'onboarding' };

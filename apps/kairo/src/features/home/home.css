@@ -126,6 +126,9 @@
 .done-stats dt { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--hero-dim); }
 .done-stats dd { margin: 2px 0 0; font-size: var(--fs-lg); font-weight: 700; color: var(--hero-fg); display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .done-stats .flame { width: 18px; height: 18px; color: var(--gold-500); }
+/* The streak flame in the completed card's score line ("1/10 · 10% · 🔥1"). */
+.daily-streak { white-space: nowrap; }
+.daily-h .flame { width: .9em; height: .9em; margin-right: 2px; vertical-align: -.1em; color: var(--gold-500); flex: none; }
 
 /* D. Snapshot */
 .snap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }

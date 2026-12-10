@@ -8,7 +8,8 @@ import { Spinner, toast } from '../../ui/components';
 import { IcBolt, IcChevronDown, IcLock, IcShare, IcTrophy } from '../../ui/icons';
 import { Options, Stem, Tutor, whyNotFor } from '../cbt/Question';
 import { GuestSignup } from '../onboarding/GuestSignup';
-import { endLine, loadResult, loadReviewItems, markDone, newRun, secs, type Move, type ReviewItem, type RfResult } from './api';
+import { deckUrl } from '../flashcards/api';
+import { endLine, loadResult, loadReviewItems, markDone, newBoss, newRun, secs, type Move, type ReviewItem, type RfResult } from './api';
 import { shareRfCard } from './share';
 import '../cbt/cbt.css';
 import './rapidfire.css';
@@ -66,9 +67,10 @@ export default function RapidFireResult() {
     catch { toast('Could not make the picture. Copy the link instead.'); }
     setBusy('');
   };
+  const boss = r.mode === 'boss';
   const again = async () => {
     setBusy('again');
-    try { nav(`/rf/${await newRun(r.subjects, r.mode)}`); } catch (e) { toast(friendlyError(e)); setBusy(''); }
+    try { nav(`/rf/${boss && r.boss_topic ? await newBoss(r.boss_topic) : await newRun(r.subjects, r.mode)}`); } catch (e) { toast(friendlyError(e)); setBusy(''); }
   };
   const retry = async () => {
     setBusy('retry');
@@ -79,8 +81,21 @@ export default function RapidFireResult() {
 
   return (
     <div className="page stack rf rf-result">
-      <p className="eyebrow"><IcBolt width={14} height={14} aria-hidden="true" /> Rapid Fire{r.challenge_of ? ' challenge' : ''}</p>
+      <p className="eyebrow"><IcBolt width={14} height={14} aria-hidden="true" /> {boss ? `Boss Battle · ${r.boss_name ?? 'Topic'}` : `Rapid Fire${r.challenge_of ? ' challenge' : ''}`}</p>
 
+      {boss ? (
+        <section className={`boss-result ${r.end_reason === 'defeated' ? 'won' : ''}`}>
+          <span className="big" aria-hidden="true">{r.end_reason === 'defeated' ? '🏆' : '👹'}</span>
+          <h1>{r.end_reason === 'defeated' ? 'Boss defeated!' : 'The boss survived'}</h1>
+          <p className="muted small">{endLine(r)}</p>
+          {r.boss_hp != null && (
+            <span className="boss-hp" role="meter" aria-label="Boss health left" aria-valuemin={0} aria-valuemax={r.boss_hp} aria-valuenow={r.boss_hp_left ?? 0}>
+              <i style={{ width: `${((r.boss_hp_left ?? 0) / r.boss_hp) * 100}%` }} />
+            </span>
+          )}
+          <p className="small"><b className="num">{r.points.toLocaleString()}</b> points</p>
+        </section>
+      ) : (
       <section className="rf-score">
         {r.is_record && <span className="rf-pill">New personal record!</span>}
         <b className="num">{r.points.toLocaleString()}</b>
@@ -88,6 +103,7 @@ export default function RapidFireResult() {
         <p className="muted small">{endLine(r)}</p>
         {!r.is_record && r.best_before != null && <p className="small">Your record: <b className="num">{r.best_before.toLocaleString()}</b>. {r.points >= r.best_before * 0.8 ? 'So close. Go again.' : 'Every run builds the speed.'}</p>}
       </section>
+      )}
 
       {r.opponent && (
         <section className={`card rf-vs ${r.points > r.opponent.points ? 'win' : r.points < r.opponent.points ? 'lose' : ''}`}>
@@ -114,7 +130,7 @@ export default function RapidFireResult() {
       </p>
 
       {r.week && r.week.rank && <p className="card row"><IcTrophy aria-hidden="true" width={22} height={22} style={{ flex: "none", color: "var(--gold-ic)" }} /><span>You are <b className="num">#{r.week.rank}</b> of {r.week.participants} on this week’s Rapid Fire board.</span></p>}
-      {!r.counts && !r.challenge_of && !guest && <p className="muted small">This run does not go on the board{r.end_reason === 'left' ? ' because you left the screen' : ''}.</p>}
+      {!boss && !r.counts && !r.challenge_of && !guest && <p className="muted small">This run does not go on the board{r.end_reason === 'left' ? ' because you left the screen' : ''}.</p>}
 
       {r.challengers.length > 0 && (
         <section className="card stack-sm">
@@ -123,11 +139,21 @@ export default function RapidFireResult() {
         </section>
       )}
 
+      {boss ? (
+      <div className="stack-sm">
+        <button className="btn btn-primary btn-lg btn-block" onClick={again} disabled={!!busy}>{busy === 'again' ? 'Loading…' : r.end_reason === 'defeated' ? 'Fight it again' : 'Rematch'}</button>
+        {r.boss_topic != null && r.subjects[0] && (
+          <Link className="btn btn-block" to={deckUrl({ deck: 'subject', subject: r.subjects[0], topic: r.boss_topic })}>Revise {r.boss_name ?? 'this topic'} with flashcards</Link>
+        )}
+        <Link to="/play/boss" className="btn btn-block">All bosses</Link>
+      </div>
+      ) : (
       <div className="stack-sm">
         <button className="btn btn-accent btn-lg btn-block" onClick={share} disabled={!!busy}><IcShare /> {busy === 'share' ? 'Making your card…' : 'Share: beat my score'}</button>
         {!guest && <button className="btn btn-primary btn-block" onClick={again} disabled={!!busy}>{busy === 'again' ? 'Loading…' : 'Go again'}</button>}
         {!guest && <Link to="/play/rapid-fire" className="btn btn-block">Rapid Fire board</Link>}
       </div>
+      )}
 
       {guest && (
         <GuestSignup id="guest-signup" source="result" attemptId={id} returnTo={`/rf/${id}/result`} onSaved={() => location.reload()}

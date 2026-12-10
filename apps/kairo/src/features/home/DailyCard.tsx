@@ -53,7 +53,7 @@ export function DailyCard({ q, failed, onRetry, streak, onPractise }: Props) {
           <p className="daily-eyebrow">Daily Builder Quiz{quiz.day_number ? ` · Day ${quiz.day_number}` : ''} · done</p>
           <span className="done-mark" aria-hidden="true"><IcCheckCircle /></span>
         </div>
-        <h2 className="daily-h num">{r.score}/{total} · {pct(r.score, total)}%{streak != null && streak > 0 ? <> · <IcFlame className="flame" />{streak}</> : null}</h2>
+        <h2 className="daily-h num">{r.score}/{total} · {pct(r.score, total)}%{streak != null && streak > 0 ? <> · <span className="daily-streak" aria-label={`${streak}-day streak`}><IcFlame className="flame" />{streak}</span></> : null}</h2>
         <p className="daily-sub">You showed up today. That’s what Builders do.{quiz.best != null && quiz.best > r.score ? ` Best retry: ${quiz.best}/${total}.` : ''}</p>
         <Link className="daily-link" to={`/quiz/${quiz.id}`}>See your result and rank <IcArrowRight /></Link>
       </section>

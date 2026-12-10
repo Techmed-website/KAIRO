@@ -65,6 +65,9 @@ const RapidFireHome = lazy(() => import('../features/rapidfire/RapidFireHome'));
 const RapidFirePlay = lazy(() => import('../features/rapidfire/RapidFirePlay'));
 const RapidFireResult = lazy(() => import('../features/rapidfire/RapidFireResult'));
 const RapidFireChallenge = lazy(() => import('../features/rapidfire/Challenge'));
+const BossHome = lazy(() => import('../features/rapidfire/BossHome'));
+const FlashHome = lazy(() => import('../features/flashcards/FlashHome'));
+const FlashSession = lazy(() => import('../features/flashcards/FlashSession'));
 const Op100 = lazy(() => import('../features/op100/Op100'));
 const Op100Report = lazy(() => import('../features/op100/Report'));
 const Op100Return = lazy(() => import('../features/op100/PayReturn'));
@@ -129,6 +132,7 @@ export function App() {
           {/* Rapid Fire: the run and its result are full screen; the challenge link is open to anyone. */}
           <Route path="/rf/c/:id" element={<RapidFireChallenge />} />
           <Route path="/rf/:id" element={<Private><RapidFirePlay /></Private>} />
+          <Route path="/flashcards/go" element={<Private><FlashSession /></Private>} />
           <Route path="/event/:slug" element={<EventPage />} />
           <Route path="/event/:slug/leaderboard" element={<EventBoard />} />
           <Route path="/r/:code" element={<RefLanding />} />
@@ -143,6 +147,8 @@ export function App() {
             <Route path="/practice/mock" element={<Mock />} />
             <Route path="/practice/offline" element={<Offline />} />
             <Route path="/play/rapid-fire" element={<RapidFireHome />} />
+            <Route path="/play/boss" element={<BossHome />} />
+            <Route path="/flashcards" element={<FlashHome />} />
             <Route path="/rf/:id/result" element={<RapidFireResult />} />
             <Route path="/practice/:code" element={<SubjectPractice />} />
             <Route path="/planner" element={<Planner />} />

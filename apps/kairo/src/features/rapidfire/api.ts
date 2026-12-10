@@ -10,7 +10,7 @@ import { cbt } from '../../lib/supabase';
 import type { OptionKey, PaperQuestion, SubjectCode } from '../../lib/types';
 
 /** What the server says about a run (never includes answers). */
-export type RfMode = 'endless' | 'paper';
+export type RfMode = 'endless' | 'paper' | 'boss';
 export interface RfState {
   attempt_id: string; mode: RfMode; pos: number; total: number;
   correct: number; wrong: number; timeouts: number; skips: number; skips_left: number;
@@ -19,8 +19,10 @@ export interface RfState {
   streak: number; best_streak: number; fast: number; avg_correct_ms: number | null;
   /** Time already spent on the current question (so reloading the page does not reset the clock). */
   elapsed_ms: number | null;
-  ended: boolean; end_reason: 'lives' | 'finished' | 'stopped' | 'left' | null; counts: boolean;
+  ended: boolean; end_reason: 'lives' | 'finished' | 'stopped' | 'left' | 'defeated' | null; counts: boolean;
   challenge_of: string | null; subjects: SubjectCode[];
+  /** Boss Battle only: the topic boss and its health. */
+  boss_hp?: number; boss_hp_left?: number; boss_topic?: number; boss_name?: string;
   /** Only after a move: c = correct, w = wrong, t = out of time, s = skipped. */
   outcome?: 'c' | 'w' | 't' | 's' | null; gained?: number; level_up?: boolean; resync?: boolean;
 }
@@ -29,6 +31,7 @@ export interface RfRules {
   lives: number; free_skips: number; start_clock_sec: number; clock_step_sec: number; min_clock_sec: number;
   correct_per_level: number; base_points: number; fast_bonus_points: number; xp_per_level: number; xp_day_cap: number;
   /** Full paper mode length (180). */ run_length: number; /** Endless: questions added at a time. */ batch_size: number;
+  /** Boss Battle: right answers that defeat a boss. */ boss_hp: number;
 }
 export interface BoardRow { rank: number; name: string; points: number; level: number; correct: number; is_me: boolean }
 export interface Board { participants: number; rows: BoardRow[]; me: { rank: number; points: number; level: number } | null }
@@ -36,7 +39,12 @@ export interface RfHome {
   rules: RfRules; best_all: number | null; best_week: number | null; best_level: number | null; runs: number;
   best_paper: number | null; best_paper_correct: number | null;
   last_subjects: SubjectCode[] | null; unfinished: string | null; board: Board;
+  /** Boss Battle: topics beaten, and the last 12 topics fought. */
+  bosses_beaten: number; bosses: BossRecord[];
+  /** Flashcards due today (sent here so the Practice tab needs one call). */
+  flash_due: number;
 }
+export interface BossRecord { topic_id: number; name: string; subject: SubjectCode; beaten: boolean; fights: number; best_hits: number; last_at: string }
 export interface Move { q: string; o: 'c' | 'w' | 't' | 's'; ms: number; pts: number }
 export interface RfResult extends RfState {
   moves: Move[]; name: string; best_before: number | null; is_record: boolean;
@@ -69,6 +77,8 @@ async function startRun(body: Record<string, unknown>): Promise<string> {
   return id;
 }
 export const newRun = (subjects: SubjectCode[], mode: RfMode = 'endless') => startRun({ subjects, mode });
+/** Boss Battle on one topic. */
+export const newBoss = (topic: number) => startRun({ mode: 'boss', topic });
 export const acceptChallenge = (attemptId: string) => startRun({ challenge: attemptId });
 
 export const begin = (id: string) => rpc<RfState>('rf_begin', { p_attempt: id });
@@ -126,7 +136,17 @@ export async function localPaper(id: string): Promise<PaperQuestion[] | null> {
 }
 
 /** Plain words for the end of a run. */
-export function endLine(s: Pick<RfState, 'end_reason' | 'pos' | 'total' | 'mode'>): string {
+export function endLine(s: Pick<RfState, 'end_reason' | 'pos' | 'total' | 'mode' | 'boss_hp_left' | 'boss_name'>): string {
+  if (s.mode === 'boss') {
+    const hp = s.boss_hp_left ?? 0;
+    switch (s.end_reason) {
+      case 'defeated': return `You defeated the ${s.boss_name ?? 'topic'} boss.`;
+      case 'lives': return `Out of lives. The boss survived with ${hp} HP.`;
+      case 'finished': return `We ran out of questions in this topic. The boss escaped with ${hp} HP.`;
+      case 'left': return 'The fight ended because you left the screen.';
+      default: return `You walked away. The boss has ${hp} HP left.`;
+    }
+  }
   switch (s.end_reason) {
     case 'finished': return s.mode === 'paper' ? `You finished all ${s.total} questions. That is a whole UTME paper.` : `You answered every question we had for these subjects (${s.pos}). Legend.`;
     case 'lives': return `Out of lives at question ${s.pos}.`;
