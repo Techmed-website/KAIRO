@@ -172,6 +172,29 @@
   .wr-center > *, .wr-weeks i, .wr-cal i, .wr-bars-h i b, .wr-hours i, .wr-medal, .wr-deco, .wr-hint, .wr-reveal::before, .wr-dots i { animation: none !important; }
 }
 
+
+/* Moving between slides: the old colour fades out over the new one, two soft lights drift behind the content. */
+.wr-prev { position: absolute; inset: 0; width: auto !important; height: auto !important; padding: 0; border-radius: inherit; box-shadow: none !important;
+  z-index: 0; pointer-events: none; animation: wr-out .7s ease forwards; }
+@keyframes wr-out { to { opacity: 0; } }
+.wr:not(.wr-prev)::before, .wr:not(.wr-prev)::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; z-index: 1; }
+.wr:not(.wr-prev)::before { width: 80cqw; aspect-ratio: 1; left: -30cqw; top: -12cqh; background: radial-gradient(circle, rgba(255, 255, 255, .11), transparent 65%);
+  animation: wr-orb 16s ease-in-out infinite alternate; }
+.wr:not(.wr-prev)::after { width: 90cqw; aspect-ratio: 1; right: -40cqw; bottom: -20cqh; background: radial-gradient(circle, rgba(201, 162, 39, .16), transparent 65%);
+  animation: wr-orb 19s ease-in-out -6s infinite alternate-reverse; }
+@keyframes wr-orb { from { transform: translate(0, 0) scale(1); } to { transform: translate(14cqw, 10cqh) scale(1.15); } }
+.wr-body { animation: wr-enter .45s var(--ease) both; }
+@keyframes wr-enter { from { opacity: 0; transform: scale(.985); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+/* The type reveal: a burst of gold, white and blue paper. */
+.wr-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }
+.wr-confetti i { position: absolute; top: -4%; left: var(--x); width: 8px; height: 13px; border-radius: 2px; background: var(--c); opacity: 0;
+  animation: wr-fall var(--t) cubic-bezier(.25, .6, .4, 1) var(--d) forwards; }
+.wr-confetti i:nth-child(3n) { width: 6px; height: 6px; border-radius: 50%; }
+@keyframes wr-fall { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: .9; transform: translate(var(--dx), 112cqh) rotate(calc(var(--r) * 3)); } }
+@media (prefers-reduced-motion: reduce) {
+  .wr::before, .wr::after, .wr-body { animation: none !important; } .wr-confetti { display: none; }
+}
+
 /* Home banner + public page + founder recap */
 .wr-banner { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: var(--r-lg); text-decoration: none;
   background: radial-gradient(120% 120% at 100% 0%, #09476e, #012748 60%); color: #f8f9fa; border: 1.5px solid var(--gold-500); }

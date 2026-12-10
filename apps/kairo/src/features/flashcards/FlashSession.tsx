@@ -7,12 +7,15 @@ import { friendlyError } from '../../lib/supabase';
 import type { OptionKey } from '../../lib/types';
 import { Spinner } from '../../ui/components';
 import { IcClose } from '../../ui/icons';
+import { SoundButton } from '../../ui/SoundButton';
+import { sfx } from '../../lib/sound';
 import { Options, Stem } from '../cbt/Question';
 import { ReportButton } from '../review/Report';
 import { loadDeck, parseDeckUrl, saveRatings, type FlashCard, type Rating } from './api';
 import { current, isDone, needsOptions, rate, startQueue, tally, type QueueState } from './cards';
 import '../cbt/cbt.css';
 import './flashcards.css';
+import '../rapidfire/rapidfire.css';
 
 const SAVE_EVERY = 10;
 
@@ -32,6 +35,7 @@ export default function FlashSession() {
   const [showOpts, setShowOpts] = useState(false);
   const [err, setErr] = useState('');
   const [round, setRound] = useState(0);
+  const [run, setRun] = useState(0);              // cards known in a row, so the bell climbs
   const unsaved = useRef<Rating[]>([]);
   const savedIds = useRef(new Set<string>());
 
@@ -55,7 +59,10 @@ export default function FlashSession() {
   const optsNeeded = useMemo(() => (card ? needsOptions(card.stem_html) : false), [card]);
   const parsed = useMemo(() => parseExplanation(card?.explanation_html), [card]);
 
-  const flip = (pick: OptionKey | null = null) => { setTapped(pick); setFlipped(true); };
+  const flip = (pick: OptionKey | null = null) => {
+    setTapped(pick); setFlipped(true);
+    if (pick && card) { if (pick === card.correct_option) sfx.correct(run + 1); else sfx.wrong(); } else sfx.flip();
+  };
   const answer = (knew: boolean) => {
     if (!q || !card) return;
     if (!savedIds.current.has(card.id)) {
@@ -63,7 +70,10 @@ export default function FlashSession() {
       unsaved.current.push({ q: card.id, knew, mistake: card.my_pick != null });
       if (unsaved.current.length >= SAVE_EVERY) flush();
     }
-    setQ(rate(q, card.id, knew)); setFlipped(false); setTapped(null); setShowOpts(false);
+    if (knew) { sfx.correct(run + 1); setRun((n) => n + 1); } else { sfx.soft(); setRun(0); }
+    const next = rate(q, card.id, knew);
+    if (isDone(next)) window.setTimeout(sfx.victory, 250);
+    setQ(next); setFlipped(false); setTapped(null); setShowOpts(false);
     window.scrollTo({ top: 0 });
   };
 
@@ -114,7 +124,9 @@ export default function FlashSession() {
           <i style={{ width: `${(100 * q.pos) / total}%` }} />
         </div>
         <span className="num small muted">{q.pos + 1}/{total}</span>
+        <SoundButton />
       </header>
+      {tapped && flipped && <i className={`rf-glow ${tapped === card.correct_option ? 'c' : 'w'}`} key={`g${q.pos}`} aria-hidden="true" />}
 
       <article className={`fc-card ${flipped ? 'flipped' : ''}`} key={`${card.id}-${q.pos}`}>
         <div className="fc-tags small">

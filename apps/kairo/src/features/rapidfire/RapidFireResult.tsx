@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
+import { sfx } from '../../lib/sound';
 import { startPractice } from '../../lib/session';
 import { subjectName } from '../../lib/subjects';
 import { friendlyError } from '../../lib/supabase';
@@ -28,6 +29,7 @@ export default function RapidFireResult() {
   const nav = useNavigate();
   const { session } = useAuth();
   const guest = !!session?.user?.is_anonymous;
+  const loc = useLocation();
   const [r, setR] = useState<RfResult | null>(null);
   const [items, setItems] = useState<ReviewItem[] | null>(null);
   const [err, setErr] = useState('');
@@ -39,9 +41,13 @@ export default function RapidFireResult() {
       if (!x) { setErr('This run could not be found.'); return; }
       if (!x.ended) { nav(`/rf/${id}`, { replace: true }); return; }
       setR(x); markDone(id, x);
+      // Straight after a run (not when opened again later): a fanfare for a record or a beaten boss, three soft notes for a lost fight.
+      if ((loc.state as { fresh?: boolean } | null)?.fresh) {
+        if (x.end_reason === 'defeated' || x.is_record) sfx.victory(); else if (x.mode === 'boss' || x.end_reason === 'lives') sfx.over();
+      }
     }).catch((e) => setErr(friendlyError(e)));
     loadReviewItems(id).then(setItems).catch(() => setItems([]));
-  }, [id, nav]);
+  }, [id, nav]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const byGroup = useMemo(() => {
     const out: Record<Group, { m: Move; it: ReviewItem }[]> = { w: [], t: [], try: [], s: [] };

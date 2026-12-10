@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Rich } from '../../lib/render';
 import { friendlyError } from '../../lib/supabase';
+import { music, sfx, unlockSound } from '../../lib/sound';
 import { Spinner, toast } from '../../ui/components';
+import { SoundButton } from '../../ui/SoundButton';
 import { copyText } from '../op100/share';
 import { loadMyWrapped, shareUrl, wrappedEvent, type MyWrapped, type WrappedData } from './api';
 import { C, daysTo, dateLong, fmt, hourLabel, mins, shortDate, TYPES, traits, typeTitle } from './copy';
@@ -63,6 +65,13 @@ function Message({ children, onClose }: { children: ReactNode; onClose: () => vo
 }
 
 // ───────────────────────── the player ─────────────────────────
+/** The music for each slide: 0 a soft pad … 3 the full beat. Dark slides close the filter; the suspense slide builds. */
+const CUES: Record<string, number> = { cover: 1, first: 1, 'first-numbers': 2, volume: 2, climb: 3, habit: 2, builder: 3, subjects: 3, growth: 3,
+  toughest: 1, topics: 2, time: 1, rank: 3, suspense: 0, type: 3, goal: 2, move: 2, share: 2 };
+const CONFETTI = Array.from({ length: 34 }, (_, n) => ({
+  '--x': `${(n * 37) % 100}%`, '--d': `${(n % 7) * 0.09}s`, '--r': `${(n * 53) % 360}deg`, '--dx': `${((n * 29) % 60) - 30}px`, '--t': `${2.4 + (n % 5) * 0.3}s`,
+  '--c': ['#c9a227', '#f8f9fa', '#ecc64a', '#6fb6e8', '#9ff0cf'][n % 5] }) as CSSProperties);
+
 function Story({ d, code, refCode, preview }: { d: WrappedData; code: string | null; refCode: string | null; preview: boolean }) {
   const nav = useNavigate();
   const slides = useMemo(() => buildSlides(d, code, refCode), [d, code, refCode]);
@@ -76,6 +85,16 @@ function Story({ d, code, refCode, preview }: { d: WrappedData; code: string | n
   const s = slides[i];
   const ms = s.ms ?? DEFAULT_MS;
   const url = code ? shareUrl(code, refCode) : `${location.origin}/welcome`;
+  const prevTone = useRef(s.tone);
+  const [fromTone, setFromTone] = useState<string | null>(null);
+  useEffect(() => {
+    if (prevTone.current !== s.tone) setFromTone(prevTone.current);
+    prevTone.current = s.tone;
+    // Sound: each slide sets how full the music is; the reveal gets its own moment.
+    music.play(CUES[s.key] ?? 2, { dark: s.tone === 'night' || s.key === 'toughest', rise: s.key === 'suspense' });
+    if (s.key === 'type') sfx.reveal(); else if (i > 0) sfx.swish();
+  }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => music.stop(), []);
 
   useEffect(() => { if (!preview) wrappedEvent(d.season, 'viewed'); }, [d.season, preview]);
   useEffect(() => { if (i === last && !preview) wrappedEvent(d.season, 'completed'); }, [i, last, d.season, preview]);
@@ -112,9 +131,11 @@ function Story({ d, code, refCode, preview }: { d: WrappedData; code: string | n
   };
 
   return (
-    <div className="wr-stage" data-tone={s.tone}>
+    <div className="wr-stage" data-tone={s.tone} onPointerDownCapture={unlockSound}>
       {i > 0 && <button className="wr-arrow wr-arrow-l" aria-label="Previous" onClick={() => go(-1)}>‹</button>}
       <div className={`wr wr-${s.tone}`} role="region" aria-roledescription="story" aria-label={d.title}>
+        {fromTone && fromTone !== s.tone && <div className={`wr wr-prev wr-${fromTone}`} key={`p${i}`} aria-hidden="true" />}
+        {s.key === 'type' && <div className="wr-confetti" aria-hidden="true">{CONFETTI.map((st, n) => <i key={n} style={st} />)}</div>}
         <div className="wr-bars" aria-hidden="true">
           {slides.map((x, n) => <i key={x.key}><b style={{ width: n < i ? '100%' : n === i ? `${i === last ? 100 : Math.min(100, (t / ms) * 100)}%` : '0%' }} /></i>)}
         </div>
@@ -122,6 +143,7 @@ function Story({ d, code, refCode, preview }: { d: WrappedData; code: string | n
           <span className="wr-brand">KAIRO WRAPPED{preview ? ' · preview' : ''}</span>
           <span className="wr-tools">
             {i < last && <button className="wr-icon" aria-label={paused ? 'Play' : 'Pause'} onClick={() => setPaused((p) => !p)}>{paused ? '▶' : '❚❚'}</button>}
+            <SoundButton className="wr-icon" />
             <button className="wr-icon" aria-label="Share my story" onClick={share} disabled={sharing}>↗</button>
             <button className="wr-icon" aria-label="Close your story" onClick={() => nav('/')}>✕</button>
           </span>

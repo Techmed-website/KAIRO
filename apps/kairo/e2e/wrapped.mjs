@@ -36,9 +36,11 @@ const STARTER = { ...FULL, tier: 'starter', top_pct: null, streak_saves: 0, ques
   weeks: [{ start: '2026-12-14', n: 31 }], mistakes_fixed: 2, toughest: null, rf_best: null, bosses_beaten: 0, builder: { ...FULL.builder, played: 1 } };
 
 async function run(name, viewport, data, mobile) {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile });
-  await ctx.addInitScript(([s]) => { localStorage.setItem('sb-unbgborbhxzsotaieiun-auth-token', JSON.stringify(s)); localStorage.setItem('kairo-ref-banner', 'dismissed'); }, [session]);
+  await ctx.addInitScript(([s]) => { localStorage.setItem('sb-unbgborbhxzsotaieiun-auth-token', JSON.stringify(s)); localStorage.setItem('kairo-ref-banner', 'dismissed');
+    // count every note KAIRO starts, to check the music plays and the mute button silences it
+    window.__notes = 0; const st = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (...a) { window.__notes++; return st.apply(this, a); }; }, [session]);
   await ctx.route('https://kxoz58eb.apicdn.sanity.io/**', (r) => r.fulfill({ contentType: 'application/json', body: '{"result":null}' }));
   await ctx.route('https://unbgborbhxzsotaieiun.supabase.co/**', (route) => {
     const p = new URL(route.request().url()).pathname;
@@ -64,6 +66,14 @@ async function run(name, viewport, data, mobile) {
     check(overflow <= 2, `${name} slide ${i + 1}/${total} fits without scrolling (${overflow}px over)`);
     if (i < total - 1) await page.keyboard.press('ArrowRight');
   }
+  const notes = await page.evaluate(() => window.__notes);
+  check(notes > 50, `${name}: music and sounds played (${notes} notes)`);
+  await page.getByRole('button', { name: /Sound on/ }).click();
+  await page.waitForTimeout(600);
+  const before = await page.evaluate(() => window.__notes);
+  await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(1500);
+  check(await page.evaluate(() => window.__notes) === before, `${name}: muted means silent`);
+  check(await page.evaluate(() => localStorage.getItem('kairo-sound')) === 'off', `${name}: mute is remembered`);
   check(errors.length === 0, `${name}: no page errors ${errors.join(' | ')}`);
   await browser.close();
   return total;
