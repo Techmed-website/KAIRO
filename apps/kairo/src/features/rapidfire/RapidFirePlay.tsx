@@ -135,9 +135,9 @@ export default function RapidFirePlay() {
     window.setTimeout(() => { setCur((c) => c + 1); setPicked(null); qStart.current = Date.now(); }, choice ? TAP_MS : 0);
   }, [frozen, qs, cur, pump]);
 
-  // Endless: keep questions coming before they run out on the phone.
+  // Endless and Boss Battle: keep questions coming before they run out on the phone.
   useEffect(() => {
-    if (!qs || !st || st.mode !== 'endless' || fetching.current) return;
+    if (!qs || !st || st.mode === 'paper' || fetching.current) return;
     if (qs.length - cur >= PREFETCH_AT || st.total <= qs.length) return;
     fetching.current = true;
     fetchMore(id, qs.length)
@@ -187,9 +187,10 @@ export default function RapidFirePlay() {
   if (!qs || !st) return <Spinner label="Getting your run ready" />;
   if (ending) return <Spinner label="Adding up your run" />;
   const q = qs[cur];
-  if (!q) return <Spinner label={st.mode === 'endless' && behind === 0 ? 'Loading more questions' : 'Adding up your run'} />;
+  if (!q) return <Spinner label={st.mode !== 'paper' && behind === 0 ? 'Loading more questions' : 'Adding up your run'} />;
 
   const pct = left / clockMs;
+  const boss = st.mode === 'boss' && st.boss_hp ? { hp: st.boss_hp, left: Math.max(0, st.boss_hp_left ?? st.boss_hp) } : null;
   const toNext = st.next_level_at - st.correct;
   const skipsLeft = Math.max(0, st.skips_left - queuedSkips);
 
@@ -215,9 +216,18 @@ export default function RapidFirePlay() {
       <div className="rf-meta small muted">
         <span className="num">Q{cur + 1}</span>
         <span>{subjectName(q.subject)}</span>
-        <span className="num">{toNext > 0 ? `${toNext} to level ${st.level + 1}` : ''}</span>
+        <span className="num">{toNext > 0 && !boss ? `${toNext} to level ${st.level + 1}` : ''}</span>
         {st.streak >= 3 && <span className="rf-streak num">🔥 {st.streak} in a row</span>}
       </div>
+
+      {boss && (
+        <div className={`boss-bar ${verdict?.o === 'c' ? 'hit' : ''}`} key={boss ? `b${boss.left}` : undefined}
+          role="meter" aria-label={`${st.boss_name ?? 'Boss'} health`} aria-valuemin={0} aria-valuemax={boss.hp} aria-valuenow={boss.left}>
+          <span className="nm small">👹 {st.boss_name ?? 'Boss'}</span>
+          <span className="boss-hp"><i style={{ width: `${(boss.left / boss.hp) * 100}%` }} /></span>
+          <b className="num small">{boss.left}/{boss.hp}</b>
+        </div>
+      )}
 
       {banner && <p className="rf-banner" role="status">{banner}</p>}
 
@@ -240,7 +250,7 @@ export default function RapidFirePlay() {
             ? <span className="rf-verdict small muted" role="status">Catching up…</span>
             : verdict && (
               <span className={`rf-verdict ${verdict.o}`} role="status" key={verdict.n}>
-                {verdict.o === 'c' ? `+${verdict.gained}` : verdict.o === 'w' ? 'Wrong' : verdict.o === 't' ? 'Time up' : 'Skipped'}
+                {verdict.o === 'c' ? (boss ? `Hit! +${verdict.gained}` : `+${verdict.gained}`) : verdict.o === 'w' ? 'Wrong' : verdict.o === 't' ? 'Time up' : 'Skipped'}
               </span>
             )}
         </div>
