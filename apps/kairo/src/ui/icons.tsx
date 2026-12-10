@@ -66,3 +66,5 @@ export const IcLogout = P('M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10');
 export const IcArrowUp = P('M12 19V5M6 11l6-6 6 6');
 export const IcArrowDown = P('M12 5v14M6 13l6 6 6-6');
 export const IcInfo = P('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v6M12 7.5h.01');
+export const IcSound = P('M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12');
+export const IcMute = P('M4 9h4l5-4v14l-5-4H4zM17 9.5l5 5M22 9.5l-5 5');

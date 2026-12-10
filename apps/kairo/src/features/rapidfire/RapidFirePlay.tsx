@@ -6,6 +6,8 @@ import { friendlyError } from '../../lib/supabase';
 import type { OptionKey, PaperQuestion } from '../../lib/types';
 import { Sheet, Spinner, toast } from '../../ui/components';
 import { IcClose } from '../../ui/icons';
+import { SoundButton } from '../../ui/SoundButton';
+import { sfx } from '../../lib/sound';
 import { Options, Stem } from '../cbt/Question';
 import { begin, fetchMore, localPaper, markDone, quit, sendMove, type RfState } from './api';
 import '../cbt/cbt.css';
@@ -60,7 +62,7 @@ export default function RapidFirePlay() {
     if (done.current) return;
     done.current = true; queue.current = []; setEnding(true);
     await markDone(id, s);
-    nav(`/rf/${id}/result`, { replace: true });
+    nav(`/rf/${id}/result`, { replace: true, state: { fresh: true } });
   }, [id, nav]);
 
   // Load the questions (saved on the phone when the run started) and where the run really is (from the server).
@@ -89,7 +91,12 @@ export default function RapidFirePlay() {
       qStart.current = Date.now() - (res.elapsed_ms ?? 0);
       return;
     }
-    if (res.outcome) showVerdict({ o: res.outcome, gained: res.gained ?? 0, n: res.pos });
+    if (res.outcome) {
+      showVerdict({ o: res.outcome, gained: res.gained ?? 0, n: res.pos });
+      if (res.outcome === 'c') { if (res.mode === 'boss') sfx.hit(res.streak); else sfx.correct(res.streak); }
+      else if (res.outcome === 'w' || res.outcome === 't') sfx.wrong();
+    }
+    if (res.level_up) window.setTimeout(sfx.levelUp, 350);
     if (res.level_up) { setBanner(`Level ${res.level}! The clock is now ${res.clock_sec} s.`); setTimeout(() => setBanner(''), 2200); }
   }, [finish]);
 
@@ -130,6 +137,7 @@ export default function RapidFirePlay() {
     if (skip) setQueuedSkips((n) => n + 1);
     setBehind(queue.current.length);
     setPicked(choice);
+    if (choice) sfx.tap();
     lockUntil.current = Date.now() + TAP_MS;
     pump();
     window.setTimeout(() => { setCur((c) => c + 1); setPicked(null); qStart.current = Date.now(); }, choice ? TAP_MS : 0);
@@ -159,6 +167,9 @@ export default function RapidFirePlay() {
   const left = Math.max(0, clockMs - spent);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 100); return () => clearInterval(t); }, []);
   useEffect(() => { if (!frozen && left <= 0) move(null, false); }, [frozen, left, move]);
+  // The last five seconds tick, faster-sounding in the last three.
+  const secLeft = Math.ceil(left / 1000);
+  useEffect(() => { if (!frozen && secLeft > 0 && secLeft <= 5) sfx.tick(secLeft <= 3); }, [secLeft, frozen]);
 
   // Focus guard: leaving the screen is counted. At the limit the run ends and stays off the board.
   useEffect(() => {
@@ -207,7 +218,9 @@ export default function RapidFirePlay() {
         )}
         <span className="rf-level num">Lv {st.level}</span>
         <b className="rf-points num" aria-label={`${st.points} points`}>{st.points.toLocaleString()}</b>
+        <SoundButton />
       </header>
+      {verdict && verdict.o !== 's' && <i className={`rf-glow ${verdict.o === 'c' ? 'c' : 'w'}`} key={`g${verdict.n}`} aria-hidden="true" />}
 
       <div className={`rf-clock ${pct < 0.15 ? 'red' : pct < 0.35 ? 'amber' : ''}`} role="timer" aria-label={`${Math.ceil(left / 1000)} seconds left`}>
         <span style={{ width: `${pct * 100}%` }} /><b className="num">{Math.ceil(left / 1000)}</b>

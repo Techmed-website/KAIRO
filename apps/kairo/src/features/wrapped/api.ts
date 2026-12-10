@@ -18,6 +18,15 @@ export interface WrappedData {
   mocks: number; mock_best: number | null; referrals: number; badges: number; best_week_rank: number | null; op100_days: number;
   acc_first: number | null; acc_last: number | null; top_pct: number | null;
   type: WrappedType; type_share?: number | null;
+  // version 2: the story (missing on version 1 stories, so every one is optional)
+  calendar_start?: string;
+  first?: { at: string; subject: string | null; topic: string | null; ok: boolean } | null;
+  weeks?: { start: string; n: number }[];
+  best_day?: { day: string; n: number } | null;
+  mistakes_fixed?: number;
+  toughest?: { stem_html: string; subject: string | null; topic: string | null; pct: number; takers: number } | null;
+  community?: { students: number; questions: number };
+  rf_best?: number | null; bosses_beaten?: number;
 }
 export type MyWrapped =
   | { status: 'live' | 'preview'; season: string; data: WrappedData | null; share_code: string | null; ref_code?: string | null }

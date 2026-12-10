@@ -71,6 +71,31 @@ export const hourLabel = (h: number | null | undefined) => {
 export const mins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`);
 export const daysTo = (iso: string) => Math.max(0, Math.ceil((new Date(`${iso}T08:00:00+01:00`).getTime() - Date.now()) / 864e5));
 
+const LAGOS = 'Africa/Lagos';
+export const dayName = (d: string) => new Date(`${d}T12:00:00+01:00`).toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: LAGOS });
+export const shortDate = (d: string) => new Date(`${d}T12:00:00+01:00`).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', timeZone: LAGOS });
+export const clockTime = (iso: string) => new Date(iso).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: LAGOS }).toUpperCase();
+export const lagosDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: LAGOS });
+
+/** Up to three words that describe the student, picked from what they actually did. Shown under their type. */
+export function traits(d: WrappedData): string[] {
+  const out: string[] = [];
+  const best = [...d.subjects].filter((x) => x.answered >= 20).sort((a, b) => b.pct - a.pct)[0];
+  if (d.time_of_day === 'night') out.push('🌙 Night owl');
+  if (d.time_of_day === 'morning') out.push('🌅 Early riser');
+  if ((d.mistakes_fixed ?? 0) >= 10) out.push('🔁 Mistake fixer');
+  if (d.acc_first != null && d.acc_last != null && d.acc_last - d.acc_first >= 5) out.push('📈 Fast learner');
+  if (d.streak_saves > 0) out.push('🛟 Never quits');
+  else if (d.longest_streak >= 7) out.push('🔥 Consistent');
+  if (d.toughest) out.push('🧠 Cracks hard ones');
+  if ((d.bosses_beaten ?? 0) > 0) out.push('⚔️ Boss slayer');
+  if (best && best.pct >= 70) out.push(`⭐ ${best.name} head`);
+  if (d.builder.played >= 5) out.push('☀️ Builder regular');
+  if (d.referrals >= 1) out.push('🤝 Brings friends');
+  if (d.topics_covered >= 25) out.push('🧭 Covers ground');
+  return out.slice(0, 3);
+}
+
 export const C = {
   // cover
   eyebrow: (d: WrappedData) => d.title.toUpperCase(),
@@ -126,6 +151,35 @@ export const C = {
   // empty
   emptyTitle: (name: string) => `${name || 'Hey'}, your KAIRO story starts today.`,
   emptySub: 'Answer your first questions and you will have a story to tell when the UTME Season Recap drops on 10 March.',
+  // ── the story edition ──
+  coverKicker: (d: WrappedData) => d.kind === 'season' ? 'Your whole season, in one story.' : d.tier === 'starter' ? 'Every story has a first page. This is yours.' : 'You did not just practise this year. You built something.',
+  firstTitle: (d: WrappedData) => d.first ? `It started on ${dayName(lagosDay(d.first.at))}.` : `It started on ${dayName(d.joined_on)}.`,
+  firstLine: (d: WrappedData) => d.first
+    ? <>At <b>{clockTime(d.first.at)}</b>, you answered your first question{d.first.subject ? <>: <b>{d.first.subject}</b>{d.first.topic ? <>, {d.first.topic}</> : null}</> : null}.</>
+    : <>You opened KAIRO and took your first step.</>,
+  firstResult: (ok: boolean | undefined) => ok == null ? '' : ok ? 'You got it right. A sign of things to come.' : 'You got it wrong. Everyone starts somewhere. Now look how far you came.',
+  sinceThen: 'Since that first question, you answered',
+  climbTitle: (w: { n: number }[]) => {
+    const firstHalf = w.slice(0, Math.ceil(w.length / 2)).reduce((a, x) => a + x.n, 0);
+    const secondHalf = w.slice(Math.ceil(w.length / 2)).reduce((a, x) => a + x.n, 0);
+    return secondHalf > firstHalf * 1.2 ? 'You picked up speed.' : firstHalf > secondHalf * 1.5 ? 'You started strong.' : 'You kept a steady pace.';
+  },
+  bestDay: (b: { day: string; n: number }) => <>Your biggest day was <b>{dayName(b.day)}</b>: <b>{fmt(b.n)} questions</b>. {b.n >= 60 ? 'What got into you?' : 'More days like that.'}</>,
+  showedUp: (d: WrappedData) => `You showed up on ${d.active_days} of ${d.days_in} days.`,
+  growthTitle: (n: number) => n === 1 ? 'mistake you went back and fixed.' : 'mistakes you went back and fixed.',
+  growthLine: 'Wrong once. Right the next time. That is exactly how marks are won.',
+  accMove: (a: number, b: number) => b > a ? `Your accuracy climbed from ${a}% to ${b}%.` : b === a ? `Your accuracy held at ${a}% while the questions got harder.` : `Your accuracy moved from ${a}% to ${b}% as you took on harder topics.`,
+  toughKicker: 'The question that beat most of KAIRO',
+  toughLine: (t: { pct: number; takers: number }) => `Only ${t.pct}% of the ${fmt(t.takers)} students who saw it got it right.`,
+  toughYou: 'You did.',
+  bossFight: 'Your 2027 boss',
+  bossCta: (name: string) => `Fight ${name} in Boss Battle`,
+  communityKicker: 'You were not alone',
+  community: (c: { students: number; questions: number }) => <><b>{fmt(c.students)}</b> students answered <b>{fmt(c.questions)}</b> questions on KAIRO this season.</>,
+  rankLine: (p: number | null) => p == null ? '' : p <= 10 ? 'You were among the most active students on KAIRO.' : p <= 40 ? 'You put in more work than most.' : 'Plenty of room to climb before March.',
+  suspense1: 'One more thing.',
+  suspense2: (q: number) => q > 0 ? `We read all ${fmt(q)} of your answers to find your 2026 type…` : 'We looked at everything you did to find your 2026 type…',
+  noteTitle: (d: WrappedData) => d.kind === 'season' ? 'Exam week. You are ready.' : 'A note for March',
   // share
   shareText: (d: WrappedData, url: string) =>
     `My ${d.title}: ${typeTitle(d.type, d.time_of_day)} 🔥\n${fmt(d.questions)} questions · ${d.active_days} days · ${d.longest_streak}-day best streak\nGet yours free on KAIRO 👉 ${url}`,

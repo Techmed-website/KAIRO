@@ -31,6 +31,12 @@
   padding: max(var(--s3), env(safe-area-inset-top)) var(--gutter) max(var(--s4), env(safe-area-inset-bottom)); transition: background-color 200ms; }
 .rf-play[data-flash="c"] { background: var(--correct-bg); }
 .rf-play[data-flash="w"], .rf-play[data-flash="t"] { background: var(--wrong-bg); }
+/* The glow: the screen edge lights up green or red for a moment after each mark, on top of the colour wash. */
+.rf-glow { position: fixed; inset: 0; pointer-events: none; z-index: 5; animation: rf-glow .75s ease-out forwards; }
+.rf-glow.c { box-shadow: inset 0 0 0 3px rgba(22, 163, 74, .55), inset 0 0 70px 12px rgba(22, 163, 74, .45); }
+.rf-glow.w { box-shadow: inset 0 0 0 3px rgba(220, 38, 38, .5), inset 0 0 70px 12px rgba(220, 38, 38, .4); animation-name: rf-glow, rf-shake; animation-duration: .9s, .3s; }
+@keyframes rf-glow { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes rf-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .rf-top { display: flex; align-items: center; gap: var(--s3); }
 .rf-lives { display: flex; gap: 2px; font-size: 22px; line-height: 1; color: var(--text-faint); }
 .rf-lives .on { color: #e0464b; }
@@ -78,6 +84,7 @@
 
 /* Game modes block on the Practice tab */
 .gm { display: grid; gap: var(--s2); }
+.gm-why { margin: 0; padding: var(--s3); border-radius: var(--r-md); background: color-mix(in srgb, var(--gold-500) 12%, var(--surface)); border-left: 3px solid var(--gold-500); line-height: 1.5; }
 .gm-card { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s3); align-items: center; padding: var(--s4); border-radius: var(--r-lg);
   color: #fff; text-decoration: none; background: radial-gradient(120% 140% at 100% 0%, #09476e 0%, #012748 60%, #011a31 100%); }
 .gm-card b { font-size: 18px; color: #fff; }
@@ -90,7 +97,7 @@
 .rf-verdict { animation: rf-pop .25s ease-out; }
 @keyframes rf-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
 @keyframes rf-pop { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .rf-slide, .rf-verdict { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rf-slide, .rf-verdict { animation: none; } .rf-glow { animation: rf-glow .75s ease-out forwards; } }
 .rf-modes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
 .rf-mode { text-align: left; padding: var(--s3); border-radius: var(--r-md); border: 2px solid var(--border); background: var(--surface); display: grid; gap: 2px; color: inherit; font: inherit; cursor: pointer; }
 .rf-mode[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
