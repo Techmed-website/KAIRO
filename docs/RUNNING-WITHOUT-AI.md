@@ -9,7 +9,7 @@ No code, no AI. Keep this page bookmarked.
 |---|---|---|
 | Daily Builder Quiz built and published | 04:30, watchdog 05:00 | Supabase cron `techmed-daily-quiz-build` |
 | Morning, midday, evening, late and last-call pushes | 06:00 – 22:45 | `kairo-push-*`, `techmed-push-*` |
-| Operation 100: daily sets, reminders 8 pm / 10 pm / 10:50 pm, nightly rules | 05:30, 20:00–22:50, 00:05 | `op100-*`, `kairo-op100-*` |
+| Operation 100: nightly rules, daily sets (open at midnight), reminders 8 pm / 10 pm / 10:50 pm | 00:00, 00:02, 20:00–22:50 | `op100-*`, `kairo-op100-*` |
 | Streaks, weekly and monthly recaps, lifecycle and renewal emails | nightly / Mondays / 1st of month | `kairo-streak-nightly`, `kairo-recap-*`, `*-emails` |
 | Payments → access (classes, Operation 100, e-books) | instantly | Paystack webhook → Edge Functions `pay-webhook`, `paystack-webhook` |
 | Unfinished quizzes submitted when time runs out | every 10 min | `kairo-finish-expired-attempts` |

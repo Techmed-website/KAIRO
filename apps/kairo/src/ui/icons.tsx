@@ -1,7 +1,10 @@
 // Small inline icon set (stroke icons, 24px grid). Kept here so no icon library ships.
+// Every icon defaults to 1em (the size of the text around it). Without a size an inline SVG stretches to
+// fill its container: that is how the Home flame and "Continue" arrow blew up to card width. Any CSS width/height
+// still wins over these attributes, so sized icons are unchanged.
 import type { SVGProps } from 'react';
 const P = (d: string) => (p: SVGProps<SVGSVGElement>) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d={d} /></svg>
+  <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}><path d={d} /></svg>
 );
 export const IcBack = P('M15 18l-6-6 6-6');
 export const IcNext = P('M9 18l6-6-6-6');

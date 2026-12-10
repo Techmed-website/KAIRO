@@ -95,11 +95,12 @@ function Hero({ info }: { info: Info }) {
 const SPLIT: Record<number, string> = { 1: '100 a day', 2: '50 each', 3: '34 / 33 / 33', 4: '25 each' };
 const STEPS = ['Subjects', 'Rules', 'Pay'] as const;
 
-/** The day this student's race would start if they paid now (10 pm or later = tomorrow; never before Day 1). */
+/** The day this student's race would start if they paid now (6 pm or later = tomorrow, matching the server's
+ *  late_join_hour of 18 since 8 Dec; never before Day 1). */
 function startDay(info: Info) {
   const now = new Date();
   const hour = Number(now.toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Africa/Lagos' }));
-  const d = new Date(now.getTime() + (hour >= 22 ? 86400000 : 0)).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
+  const d = new Date(now.getTime() + (hour >= 18 ? 86400000 : 0)).toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' });
   return d < info.counter.start_date ? info.counter.start_date : d;
 }
 
@@ -216,7 +217,7 @@ function Join({ info, onDone }: { info: Info; onDone: () => void }) {
             <div><dt>Tier</dt><dd><span className={`op-badge t-${tier}`}><IcTrophy aria-hidden="true" />{TIER_LABEL[tier]}</span></dd></div>
             <div><dt>Subjects</dt><dd>{subjects.map(subjectName).join(', ')}</dd></div>
             <div><dt>Every day</dt><dd className="num">100 questions{n > 1 ? ` (${SPLIT[n]})` : ''}</dd></div>
-            <div><dt>You start</dt><dd>{shortDate(startDay(info))}, 6:00 am</dd></div>
+            <div><dt>You start</dt><dd>{shortDate(startDay(info))}, 12:00 midnight</dd></div>
             <div className="op-total"><dt>Total</dt><dd className="num">{free ? 'Free' : naira(price(n))}</dd></div>
           </dl>
           <button className="btn btn-accent btn-lg btn-block" disabled={busy} onClick={join}>
@@ -264,7 +265,7 @@ function Race({ info, t, onChange }: { info: Info; t: Today; onChange: () => voi
         </section>
       )}
       {t.today ? <TodayCard d={t.today} onOpen={open} onChange={onChange} />
-        : <section className="card op-today"><p className="eyebrow">Your race</p><h2>Starts {shortDate(me.joined_on)}</h2><p className="small muted">Your first set opens at 6:00 am that day.</p></section>}
+        : <section className="card op-today"><p className="eyebrow">Your race</p><h2>Starts {shortDate(me.joined_on)}</h2><p className="small muted">Your first set opens at 12:00 midnight that day.</p></section>}
 
       {!!catchUp.length && (
         <section className="card op-catch" aria-labelledby="h-catch">
@@ -371,7 +372,7 @@ function TodayCard({ d, onOpen, onChange }: { d: Day; onOpen: (d: Day) => void; 
     <section className={`card op-today done${d.on_time ? '' : ' late'}`}>
       {tag}
       <h2 className="num">{d.score}/{d.total} <span className="op-tick"><IcCheckCircle aria-hidden="true" />{d.on_time ? 'Done on time' : 'Caught up'}</span></h2>
-      <p className="small muted">{d.on_time ? 'One more day in the race. Tomorrow’s set opens at 6:00 am.' : 'Caught up. The miss is cleared.'}</p>
+      <p className="small muted">{d.on_time ? 'One more day in the race. Tomorrow’s set opens at 12:00 midnight.' : 'Caught up. The miss is cleared.'}</p>
       <ShareDay day={d.day} />
       <Link className="btn btn-block" to={`/op100/day/${d.day}`}>See your report</Link>
     </section>
